@@ -24,17 +24,18 @@ export interface NavItem {
 export const NAV: NavItem[] = [
 	{
 		label: 'Why AGBoss',
-		blurb: 'Why multi-agent graphs become hard to maintain at scale—and how AGBoss combines DI, typed dataflow, and static workflow verification.',
+		blurb: 'Verified before it runs, correct when it fails, proven not promised — and the tests behind each claim.',
 		groups: [
 			{
 				links: [
+					{ label: 'Guarantees & what we do not claim', href: '/guarantees/' },
+					{ label: '17 Executable Proofs', href: '/examples/verified-examples/' },
 					{ label: 'Why AGBoss (Manifesto)', href: '/why/' },
 					{ label: 'Interactive Feature Explorer', href: '/features/' },
 					{ label: '7 Architectural Principles', href: '/concepts/architecture/' },
 					{ label: '5-Loop Verification Funnel', href: '/concepts/verification-funnel/' },
 					{ label: 'AI Coding Skills (AGENTS.md)', href: '/concepts/ai-coding-skills/' },
 					{ label: 'Progressive Crystallization', href: '/concepts/progressive-crystallization/' },
-					{ label: 'Digital & Physical Missions', href: '/concepts/mission-orchestration/' },
 					{ label: 'About AGBoss', href: '/about/' },
 				],
 			},
@@ -106,7 +107,6 @@ export const NAV: NavItem[] = [
 					{ label: 'AI Coding Skills (AGENTS.md)', href: '/concepts/ai-coding-skills/' },
 					{ label: 'Progressive Crystallization', href: '/concepts/progressive-crystallization/' },
 					{ label: '@Application & lifecycle', href: '/concepts/application/' },
-					{ label: 'Digital & Physical Missions', href: '/concepts/mission-orchestration/' },
 					{ label: 'Decorators & Role Segregation', href: '/concepts/decorators/' },
 					{ label: 'Workflow HDSL & Topology', href: '/concepts/workflow/' },
 					{ label: 'Path Scope (SSA) & Provenance', href: '/concepts/path-scope/' },

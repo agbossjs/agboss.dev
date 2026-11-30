@@ -1,0 +1,53 @@
+---
+title: Guarantees
+description: "What AGBoss guarantees when one application runs on many instances and its steps write to databases and call other systems — each guarantee, what it assumes, the test that proves it, and what AGBoss does not claim."
+---
+
+AGBoss makes promises about failure, not about happy paths: a worker killed mid-call, an answer lost after a charge, two instances racing for the same execution, a cancel arriving while a write is open. Each guarantee below says exactly what holds, what it assumes, and which test breaks it on purpose.
+
+The full engineering text — every assumption, the failure each one prevents and the checker that proves it — is the Wiki's [Guarantees](https://github.com/agbossjs/agboss/wiki/Guarantees) page. This page is the short version.
+
+## What holds
+
+| | Guarantee | In plain words |
+| --- | --- | --- |
+| **P1** | One owner per execution | At any moment at most one instance moves an execution tree. A worker that lost its lease — frozen, partitioned, too slow — has every later write refused. |
+| **P2** | One effect per business key | A protected write (`Idempotency.runOnce`) runs once per step, or once per business key such as `order:42`. A repeat gets the stored result; a different request under the same key is a conflict, not a second write. |
+| **P3** | One charge per business key | A call to another system (`Idempotency.sendOnce`) is recorded before it is sent and settled after. An answer that never came is reconciled with the other system first — looked up, not blindly resent. |
+| **P4** | Finished work stays finished | Once an execution is over, no instance takes it over again. |
+| **P5** | Undo only on a real failure, once | Compensation runs when a step really failed or was cancelled — never because work moved to another instance — and once it is marked done it never runs again, anywhere. |
+| **P6** | One execution per A2A task | A resent message, a second instance or a retry after a crash never starts a second execution for the same task. |
+| **P7** | Nothing after a cancel | Once `app.cancel` has returned, no new protected write and no new outbound call happens for that execution — on any instance, with no window — except its own undo. |
+| **P8** | No call waits forever on a store | A store that stops answering ends at a bound. Under a lease, the work is handed to the next instance with its outcome unknown — and reconciled there, never charged twice. |
+
+## What they assume
+
+A guarantee holds while its assumptions hold. The ones that matter in practice:
+
+- **Your stores pass the contract suites.** The in-memory, SQLite, PostgreSQL, MongoDB and Redis stores do; a store of your own proves itself with the same `storeConformance` and `faultSuite`.
+- **Writes that must be exactly once live in one transactional backend** with the leases — checked when the application is assembled.
+- **The database clock is slewed, not stepped,** and instance clocks drift by less than one second per lease (30 s).
+- **The other system deduplicates on the idempotency key** AGBoss sends, and can be asked what happened to a call. [Payment gateways](https://github.com/agbossjs/agboss/wiki/Payment-gateways) lists, per gateway, whether it does.
+- **Effects happen inside a step,** where the lease is checked.
+
+## What AGBoss does not claim
+
+- **Not exactly-once for any external system.** An outbound call is charged once only when the other system deduplicates on the key or can be looked up. Without that, AGBoss stops and asks for review instead of guessing — it never resends an unknown outcome.
+- **Not for writes outside the transaction.** A row written to another database or a file during an effect can be written twice.
+- **Not across a Redis failover.** Leases on Redis assume one durable primary with no automatic replica promotion.
+- **Not for work outside a step.** A reply interpreter, a budget's `maxSpend()` or an evaluation judge runs without a lease: what it writes is not fenced.
+- **Rate limits are not money.** A skewed instance may briefly exceed a rate limit; it never double-charges.
+- **Not every interleaving.** Two instances are explored exhaustively up to a fixed depth; deeper schedules are sampled.
+- **Not a compliance certification.** PII policies mask and tokenize; they do not make an application compliant by themselves.
+
+## How each one is proven
+
+| Proof | What it shows |
+| --- | --- |
+| **Store contract suites** | Every rule of every store contract — run by our stores, and by deliberately broken stores that must fail them. |
+| **Fault suite** | Real processes killed, frozen and cut from the database at fixed points of their store calls; every run checked for one owner, one effect, one charge and no effect after a cancel. |
+| **Interleaving explorer** | Every schedule of two instances up to a depth, with clocks skewed by up to ten leases; a failure prints the minimal schedule. |
+| **Mutation testing** | Every mutant of the modules that handle money, leases and cancellation is killed by a test, or justified as equivalent where it stands — held at 100 % in CI. |
+| **Executable examples** | [17 examples](/examples/verified-examples/) that inject the failure and show the evidence: [`11-safe-payments`](https://github.com/agbossjs/agboss-examples/tree/main/11-safe-payments), [`14-kubernetes-postgres-scaling`](https://github.com/agbossjs/agboss-examples/tree/main/14-kubernetes-postgres-scaling), [`04-travel-booking-saga`](https://github.com/agbossjs/agboss-examples/tree/main/04-travel-booking-saga) and the rest. |
+
+More: [Guarantees across processes](https://github.com/agbossjs/agboss/wiki/Guarantees-across-processes) (the fault scenarios) · [Deploying on Kubernetes](https://github.com/agbossjs/agboss/wiki/Deploying-on-Kubernetes) (what the platform must provide).
