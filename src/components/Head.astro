@@ -8,7 +8,7 @@ const entry = route?.entry;
 const title = entry?.data?.title ?? 'AGBoss';
 const description =
 	entry?.data?.description ??
-	'Spring-style architecture for LangGraph AI agents. Build reliable, testable AI agents in TypeScript with dependency injection, static workflow validation, and deterministic testing.';
+	'Open-source TypeScript framework for multi-agent workflows on LangGraph: verified before they run, correct when they fail, and every guarantee proven by a test.';
 
 const siteOrigin = 'https://agboss.dev';
 const pathname = Astro.url.pathname;
@@ -23,11 +23,11 @@ if (isHome && entry?.data) {
 		? `AGBoss ${RELEASE_META.displayVersion}:`
 		: `Pre-Release ${RELEASE_META.displayVersion}:`;
 	if (entry.data.banner) {
-		entry.data.banner.content = `<strong>${bannerPrefix}</strong> <a href="#executable-proof">Executable Path Scope Proof</a> · <a href="/features/">Interactive Feature Explorer</a> · <a href="/examples/verified-examples/">7 Verified Examples</a> · <a href="/getting-started/quick-start/">Quickstart →</a>`;
+		entry.data.banner.content = `<strong>${bannerPrefix}</strong> run one application on many instances — every guarantee written down with its boundary and the check that proves it. <a href="/guarantees/">Guarantees →</a> · <a href="/examples/verified-examples/">17 executable proofs →</a>`;
 	}
 	const heroBadge = `${RELEASE_META.displayVersion} (${RELEASE_META.releaseChannelLabel})`;
 	if (entry.data.hero) {
-		entry.data.hero.title = `<span class="hero-eyebrow">Apache-2.0 · TypeScript · Built on LangGraph · ${heroBadge}</span><span class="hero-headline">Build complex AI agents.<br/>Catch broken workflows before they run.</span>`;
+		entry.data.hero.title = `<span class="hero-eyebrow">Apache-2.0 · TypeScript · Built on LangGraph · ${heroBadge}</span><span class="hero-headline">Multi-agent workflows you can verify before they run —<br/>and trust when they fail.</span>`;
 	}
 }
 
@@ -142,7 +142,7 @@ const websiteSchema = {
 	name: 'AGBoss',
 	url: siteOrigin,
 	description:
-		'Spring-style architecture for LangGraph AI agents. Build reliable, testable AI agents in TypeScript with dependency injection, static workflow validation, and deterministic testing.',
+		'Open-source TypeScript framework for multi-agent workflows on LangGraph: verified before they run, correct when they fail, and every guarantee proven by a test.',
 	publisher: { '@id': `${siteOrigin}/#organization` },
 };
 
