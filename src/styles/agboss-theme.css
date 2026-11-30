@@ -1282,6 +1282,13 @@ header a[rel='me']:hover {
 	}
 }
 
+/* Four cards: two rows of two instead of three and a lone fourth. */
+@media (min-width: 56rem) {
+	.agboss-pillars.is-four {
+		grid-template-columns: repeat(2, 1fr);
+	}
+}
+
 .agboss-pillar-link {
 	display: flex;
 	flex-direction: column;
