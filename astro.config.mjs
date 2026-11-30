@@ -162,7 +162,6 @@ export default defineConfig({
 						{ label: 'AI Coding Skills (AGENTS.md)', slug: 'concepts/ai-coding-skills' },
 						{ label: 'Progressive Crystallization', slug: 'concepts/progressive-crystallization' },
 						{ label: 'Application & Lifecycle', slug: 'concepts/application' },
-						{ label: 'Digital & Physical Missions', slug: 'concepts/mission-orchestration' },
 						{ label: 'Decorators & Role Segregation', slug: 'concepts/decorators' },
 						{ label: 'Workflow HDSL & Topology', slug: 'concepts/workflow' },
 						{ label: 'Path Scope (SSA) & Provenance', slug: 'concepts/path-scope' },
