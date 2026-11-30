@@ -1,25 +1,61 @@
 ---
 title: AGBoss
-description: "Open-source TypeScript framework for multi-agent workflows on LangGraph: verified before they run, correct when they fail, and every guarantee proven by a test that breaks it on purpose."
+description: "HarnessDSL is a typed language for agent harnesses, embedded in TypeScript and compiled to LangGraph. Its compiler rejects the harness that would break in production; its runtime keeps every guarantee under failure, proven by tests that break it on purpose."
 template: splash
 banner:
   content: '<strong>v0.1.1:</strong> run one application on many instances — every guarantee written down with its boundary and the check that proves it. <a href="/guarantees/">Guarantees →</a> · <a href="/examples/verified-examples/">17 executable proofs →</a>'
 hero:
-  title: '<span class="hero-eyebrow">Apache-2.0 · TypeScript · Built on LangGraph · v0.1.1</span><span class="hero-headline">Multi-agent workflows you can verify before they run —<br/>and trust when they fail.</span>'
-  tagline: '<p class="hero-lead-copy"><strong>AGBoss is an open-source TypeScript framework on top of LangGraph.</strong> <code>agboss check</code> turns a broken path into a build error. At run time, side effects are compensated, paid calls happen once and executions survive crashes across instances. Every guarantee comes with the example that breaks it on purpose.</p>'
+  title: '<span class="hero-eyebrow">HarnessDSL · Apache-2.0 · TypeScript · compiled to LangGraph · v0.1.1</span><span class="hero-headline">A typed language for agent harnesses.</span>'
+  tagline: '<p class="hero-lead-copy"><strong>Verified before they run. Correct when things go wrong. Built to evolve for years.</strong> AGBoss is the language, its compiler and its runtime: HarnessDSL describes a multi-agent workflow — its data, effects, money and authority — in plain TypeScript, and <code>agboss check</code> rejects the harness that would break in production before any model is called.</p>'
   actions:
     - text: Get Started
       link: /getting-started/quick-start/
       icon: right-arrow
       variant: primary
-    - text: Read the Guarantees
-      link: /guarantees/
+    - text: Why a language
+      link: /vision/
       variant: secondary
 ---
 
 import InstallCards from '../../components/InstallCards.astro';
 
 <InstallCards />
+
+## Why a language
+
+Frontier models are becoming a commodity. What decides whether an agent system works is the **harness** around them — which steps run, what data each one may read, what it may change, what it may spend — and that harness is increasingly written by coding agents and changes every week. A library lets you write any harness, including the one that double-charges a customer on a retry. A language decides which harnesses can be written at all.
+
+HarnessDSL is to an agent graph what TypeScript was to JavaScript: the same runtime underneath, a checker on top that rejects whole classes of mistakes before they ship. [Read the vision →](/vision/)
+
+## What the language checks
+
+<div class="agboss-pillars is-four">
+	<a class="agboss-mission-card agboss-pillar-link" href="/concepts/path-scope/">
+		<span class="agboss-mission-kicker">DATA ALONG EVERY PATH</span>
+		<h3>Nothing read that was not produced</h3>
+		<p>Every typed handoff is followed along every route, loop and parallel branch: <code>[input.missing-on-path]</code>, <code>[input.outdated-on-path]</code>, <code>[launch.branch-outdates-sibling]</code>.</p>
+		<span class="agboss-pillar-cta">Path Scope →</span>
+	</a>
+	<a class="agboss-mission-card agboss-pillar-link" href="/guides/error-handling-and-rollback/">
+		<span class="agboss-mission-kicker">EFFECTS</span>
+		<h3>No side effect without its way back</h3>
+		<p>An action that changes the world declares its undo, and every failure path must reach it: <code>[flow.uncompensated-action]</code>, <code>[flow.uncommitted-action]</code>.</p>
+		<span class="agboss-pillar-cta">Compensation →</span>
+	</a>
+	<a class="agboss-mission-card agboss-pillar-link" href="/guides/finops-and-providers/">
+		<span class="agboss-mission-kicker">MONEY AND LIMITS</span>
+		<h3>No run without a ceiling</h3>
+		<p>Every execution, tenant and the application are under a budget, and every loop under a step limit: <code>[budget.tenant-budget-required]</code>, <code>[limits.max-steps-too-low]</code>.</p>
+		<span class="agboss-pillar-cta">Budgets →</span>
+	</a>
+	<a class="agboss-mission-card agboss-pillar-link" href="/guides/security-and-pii/">
+		<span class="agboss-mission-kicker">AUTHORITY</span>
+		<h3>No secret, tenant or person leaks into a model</h3>
+		<p>Secrets never reach instructions, knowledge bases are scoped, personal data is tokenized: <code>[prompt.secret-in-instructions]</code>, <code>[rag.scope-required]</code>, <code>[pii.secret-required]</code>.</p>
+		<span class="agboss-pillar-cta">PII & scopes →</span>
+	</a>
+</div>
+
 
 ## Three promises. Each one with its proof.
 
@@ -31,7 +67,7 @@ import InstallCards from '../../components/InstallCards.astro';
 		<span class="agboss-pillar-cta">See it catch one →</span>
 	</a>
 	<a class="agboss-mission-card agboss-pillar-link" href="#correct-when-it-fails">
-		<span class="agboss-mission-kicker">2 · CORRECT WHEN IT FAILS</span>
+		<span class="agboss-mission-kicker">2 · CORRECT WHEN THINGS GO WRONG</span>
 		<h3>Crashes, retries and races do not cost twice</h3>
 		<p>Undo runs in reverse order when a step really fails. A payment is charged once, even when an answer is lost or a worker is killed mid-call. Budgets cap spend per execution, tenant and application — on one instance or many.</p>
 		<span class="agboss-pillar-cta">See it survive one →</span>
@@ -143,7 +179,7 @@ error [input.missing-on-path] missing-input-broken-workflow:
 
 <div id="correct-when-it-fails"></div>
 
-## 2 · Correct when it fails
+## 2 · Correct when things go wrong
 
 Agents call real systems. A worker dies between the charge and its answer, a retry arrives twice, a branch fails after its siblings already booked a hotel. AGBoss gives each of these one defined outcome — and the examples below inject exactly those failures:
 
@@ -209,9 +245,13 @@ The same guarantees hold on SQLite in one process, on PostgreSQL across pods, an
   <a href="/examples/verified-examples/"><strong>All 17 executable proofs →</strong></a>
 </p>
 
+## Built to evolve — next, in 0.1.2
+
+A harness is not written once. The task drifts with its users, the graph grows for years, models change underneath it. In HarnessDSL the **invariants** — data paths, effects, budgets, authority — never drift: the compiler holds them. The **expectations** — what a good answer is — follow the task, measured by evaluation and changed only through approved intent. 0.1.2 adds the test gate, subgraph evaluation and the production trace loop that make that evolution safe. [Roadmap →](/roadmap/)
+
 ## How you build it
 
-Agents, routers, actions and tools are typed TypeScript classes with constructor dependency injection, wired into declarative workflows on LangGraph. Open source under **Apache-2.0**, inside your own Node.js infrastructure — no hosted platform, no lock-in.
+A HarnessDSL program is ordinary TypeScript: agents, routers, actions and tools are typed classes with constructor dependency injection, wired into declarative workflows that compile to LangGraph. Open source under **Apache-2.0**, inside your own Node.js infrastructure — no hosted platform, no lock-in.
 
 <div class="agboss-pillars">
 	<a class="agboss-mission-card agboss-pillar-link" href="/getting-started/quick-start/">

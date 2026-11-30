@@ -24,10 +24,11 @@ export interface NavItem {
 export const NAV: NavItem[] = [
 	{
 		label: 'Why AGBoss',
-		blurb: 'Verified before it runs, correct when it fails, proven not promised — and the tests behind each claim.',
+		blurb: 'A typed language for agent harnesses: verified before they run, correct when things go wrong, proven by tests.',
 		groups: [
 			{
 				links: [
+					{ label: 'Why a language (Vision)', href: '/vision/' },
 					{ label: 'Guarantees & what we do not claim', href: '/guarantees/' },
 					{ label: '17 Executable Proofs', href: '/examples/verified-examples/' },
 					{ label: 'Why AGBoss (Manifesto)', href: '/why/' },
