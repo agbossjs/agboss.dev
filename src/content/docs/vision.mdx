@@ -36,8 +36,26 @@ A harness that lives for years needs two different kinds of truth:
 
 The language keeps the first fixed and makes the second safe to change. That is what 0.1.2 is about. [Roadmap →](/roadmap/)
 
+## Where AGBoss sits
+
+Agent tooling falls into a few kinds, and each answers part of the problem:
+
+- **Agent libraries and SDKs** give building blocks — a model call, a tool, a loop, a handoff between agents. They make a harness quick to write; whether it is correct is left to its tests and to production.
+- **Durable execution engines** make each step survive a crash and a retry. They know steps and workflows, not what an agent's step may read, spend or change, nor who may approve it.
+- **Graph runtimes** such as [LangGraph](https://www.langchain.com/langgraph) run agent graphs with checkpoints and interrupts. AGBoss compiles to LangGraph: it builds on it rather than competing with it, and an existing LangGraph project can [move over step by step](https://github.com/agbossjs/agboss-examples/tree/main/07-langgraph-migration).
+
+AGBoss is the layer none of them is: a language that decides which harnesses are valid before they run, and a runtime whose guarantees under failure are written down and proven by tests. Use it with any model, any provider, and alongside the tools you already have.
+
 ## What we do not claim
 
 - HarnessDSL does not make a model correct; it makes the harness around it checkable.
 - It is pre-1.0: names and grammar still change between releases, with a migration for each.
 - Guarantees under failure hold under the assumptions listed on [Guarantees](/guarantees/) — not for any system, under any configuration.
+
+## When AGBoss is not the right choice
+
+- **A prototype for an afternoon.** The checker asks for typed inputs, budgets, limits and undo up front; that pays back over months, not hours.
+- **A Python team.** AGBoss is TypeScript only.
+- **One agent with no side effects.** A chat that calls a model and a read-only tool needs none of this; a library is enough.
+- **A stable 1.0 API today.** AGBoss is pre-1.0 and its grammar still changes between releases, each with a migration.
+- **A hosted, no-code builder.** AGBoss is code you run in your own infrastructure; there is no hosted platform to click through.
