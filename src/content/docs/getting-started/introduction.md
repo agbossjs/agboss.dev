@@ -7,12 +7,13 @@ description: "AGBoss is HarnessDSL: a typed language for agent harnesses, embedd
 
 A harness is everything around the model: the agents, routers, actions and tools, the paths between them, the budgets, the human approvals and the rollback when a step fails. In AGBoss you write it as typed decorator classes and flow paths. The compiler, `agboss check`, rejects a harness that would break in production before any model is called. The runtime keeps its guarantees under failure, and tests that break it on purpose prove them.
 
-AGBoss 0.1.1 is published on npm as five Apache-2.0 packages:
+AGBoss 0.1.1 is published on npm as six Apache-2.0 packages:
 
 | Package | Role | Where it goes |
 | :--- | :--- | :--- |
 | [`@agboss/core`](https://www.npmjs.com/package/@agboss/core) | Runtime: decorators, flow engine, dependency injection, testing, budgets, PII policies | `dependencies` |
 | [`@agboss/cli`](https://www.npmjs.com/package/@agboss/cli) | Compiler (`agboss check`), project scaffolder (`agboss create`), code generator, dev tools | `devDependencies` |
+| [`@agboss/langfuse`](https://www.npmjs.com/package/@agboss/langfuse) | Langfuse tracing: `LangfuseTracer`, an adapter for `createApp({ tracerProvider })` | `dependencies` |
 | [`@agboss/postgres`](https://www.npmjs.com/package/@agboss/postgres) | PostgreSQL stores shared by several instances | `dependencies` |
 | [`@agboss/mongodb`](https://www.npmjs.com/package/@agboss/mongodb) | MongoDB stores shared by several instances | `dependencies` |
 | [`@agboss/redis`](https://www.npmjs.com/package/@agboss/redis) | Redis stores for leases, the child work queue and rate limits | `dependencies` |
