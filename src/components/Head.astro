@@ -1,7 +1,7 @@
 ---
-import { execFileSync } from 'node:child_process';
 import Default from '@astrojs/starlight/components/Head.astro';
 import { RELEASE_META } from '../config/release';
+import { PUBLISHED_DATE, lastModifiedOf } from '../config/last-modified';
 
 const route = Astro.locals.starlightRoute;
 const entry = route?.entry;
@@ -15,7 +15,7 @@ const pathname = Astro.url.pathname;
 const canonicalUrl = new URL(pathname, siteOrigin).toString();
 const isHome = pathname === '/' || pathname === '';
 const pageTitle = isHome
-	? 'AGBoss — TypeScript AI Agent Framework for LangGraph'
+	? 'AGBoss — HarnessDSL, a typed language for agent harnesses'
 	: `${title} | AGBoss Docs`;
 
 if (isHome && entry?.data) {
@@ -66,28 +66,8 @@ if (route?.head) {
 	});
 }
 
-const publishedDate = '2026-10-01';
-function resolveGitLastMod(filePath?: string): string {
-	try {
-		const args = filePath
-			? ['log', '-1', '--format=%cs', '--', filePath]
-			: ['log', '-1', '--format=%cs'];
-		const out = execFileSync('git', args, { encoding: 'utf8' }).trim();
-		if (/^\d{4}-\d{2}-\d{2}$/u.test(out)) {
-			return out;
-		}
-		const fallback = execFileSync('git', ['log', '-1', '--format=%cs'], {
-			encoding: 'utf8',
-		}).trim();
-		if (/^\d{4}-\d{2}-\d{2}$/u.test(fallback)) {
-			return fallback;
-		}
-	} catch {
-		// Fall back to publishedDate when git metadata is unavailable
-	}
-	return publishedDate;
-}
-const modifiedDate = resolveGitLastMod(entry?.filePath);
+const publishedDate = PUBLISHED_DATE;
+const modifiedDate = lastModifiedOf(entry?.filePath);
 
 const segments = pathname.split('/').filter(Boolean);
 const breadcrumbItems = [

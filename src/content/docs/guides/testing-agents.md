@@ -158,7 +158,7 @@ it("a grounded reply passes the decision judge", async () => {
 
 ---
 
-## Core principles of testing AGBoss applications
+## How should I test an AGBoss application?
 
 1. **Test your graph code in `npm test`, and test prompt behavior in Evals:**
    A scripted `mockModel(Agent)` reply proves that **your workflow graph, DTO contracts, error edges, and compensators** behave deterministically given any sequence of model decisions. Never assert what a real LLM "would answer" inside a unit test; instead, assert what your step **sent** to the model (`mockModel(Agent).requests`, `toHaveBeenAskedWith`) and use [Evals & Golden Sets](/guides/evaluation-and-profiles/) (`agboss eval`, `agboss compare`) to evaluate prompt changes on real models.
@@ -305,6 +305,6 @@ Each recorded cassette (version 2) embeds the component's **`promptHash`** and *
 
 ---
 
-## Symmetric Spring-Style `tests/` Layout & Reference Examples
+## How should the `tests/` directory be laid out? (mirroring `src/`)
 
 All 7 reference applications in **[`agbossjs/agboss-examples`](https://github.com/agbossjs/agboss-examples)** (`01-hello-agboss` through `07-langgraph-migration`) organize `tests/` as a 1-to-1 mirror of `src/` (`tests/services/`, `tests/tools/`, `tests/actions/`, `tests/routers/`, `tests/guardrails/`, `tests/interceptors/`, `tests/http/`, `tests/workflows/<name>/`). Inspect [`01-hello-agboss`](https://github.com/agbossjs/agboss-examples/tree/main/01-hello-agboss) and [`03-support-refund-desk`](https://github.com/agbossjs/agboss-examples/tree/main/03-support-refund-desk) for complete unit runner and `testWith` suites (see [7 Verified Examples](/examples/verified-examples/)).

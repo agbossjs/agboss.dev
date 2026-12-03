@@ -6,7 +6,7 @@ An AGBoss `@Application` can run as **multiple instances (processes, containers,
 
 ---
 
-## Multi-instance application & failover test
+## How do I test a multi-instance application and failover?
 
 Below is a complete multi-instance application whose rows go to a `@DatabaseStorage` on SQLite WAL, and a multi-instance `testWith(App, { instances: 2 })` test suite. The stores come from the storage's **driver** — a store class listed in `providers` beside `storage` is `[storage.providers-conflict]`, and the 0.1.0 way of listing `Sqlite*Repository` classes is gone:
 
@@ -184,7 +184,7 @@ One lease exists per execution tree, keyed by `(tenantId, rootExecutionId)`, hel
 
 ---
 
-## Writing a storage driver of your own
+## How do I write a storage driver of my own?
 
 A store of your own is a **storage driver**: `defineStorageDriver({ role, backend, describes, settings, providers, … })` from `@agboss/core/stores` returns what `@DatabaseStorage({ driver })` takes, with the store classes — each `extends` its contract (`ExecutionLeaseRepository`, `PausedExecutionRepository`, `RateLimitRepository`, …) — in its `providers`, as `PostgresDriver`, `MongoDriver` and `RedisDriver` do; a driver with a `migrate` is what `npx agboss migrate db` runs. Each contract includes `ping(): Promise<void>`, which `await app.checkReadiness()` calls under a 2-second timeout. Every operation stays atomic, every time value comes from the framework (a lease or fenced store reads now from its `StoreClock`, the database's time when its `source` is `Database`), and the core's contract suites (`@agboss/core/testing/contracts`: `executionLeaseContract`, `checkpointSaverContract`, …) prove it — the very cases the in-memory and SQLite stores pass. A test replaces one store of an application with `testWith(App, { services: [MyLeaseRepository] })`. A store with a hostile or hanging database fails with `StoreCallTimeoutError`; one whose outcome is unknown with `StoreOutcomeUnknownError`.
 
