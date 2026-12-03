@@ -30,7 +30,7 @@ export class SupportDatabaseStorage {}
 ```
 
 ```ts title="src/support.application.ts" file=src/support.application.ts
-import { Application, Budget, BudgetPeriod, BudgetScope, EmptyEnvironment, Workflow, WorkflowFinish, WorkflowStart, onStart, Ttl, type BudgetHandler } from "@agboss/core";
+import { Application, Budget, BudgetPeriod, BudgetScope, Workflow, WorkflowFinish, WorkflowStart, onStart, Ttl, type BudgetHandler } from "@agboss/core";
 import { WorkflowStartTextDto } from "@agboss/core/dto";
 import { seconds, usd, type Usd } from "@agboss/core/units";
 import { SupportDatabaseStorage } from "./support.database-storage.js";
@@ -60,7 +60,6 @@ export class SupportExecBudget implements BudgetHandler { maxSpend(): Usd { retu
 @Application({
   name: "support-application",
   version: "1.0.0",
-  environment: EmptyEnvironment,
   workflows: [SupportWorkflow],
   storage: SupportDatabaseStorage, // checkpoints, records, pauses, ledger, leases, trees, child queue, rate limits
   budgets: [SupportAppBudget, SupportTenantBudget, SupportExecBudget],
@@ -74,7 +73,7 @@ export class SupportApplication {}
 ```
 
 ```ts title="test/multi-instance.test.ts" file=test/multi-instance.test.ts
-import { Application, EmptyEnvironment } from "@agboss/core";
+import { Application } from "@agboss/core";
 import { expect } from "vitest";
 import { testWith } from "@agboss/core/testing";
 import { seconds } from "@agboss/core/units";
@@ -83,7 +82,6 @@ import { SupportFinish, SupportStart, SupportWorkflow } from "../src/support.app
 @Application({
   name: "cluster-test-application",
   version: "1.0.0",
-  environment: EmptyEnvironment,
   workflows: [SupportWorkflow],
 })
 export class ClusterTestApplication {}
@@ -148,7 +146,7 @@ Every store is an infrastructure contract with a built-in in-memory default and 
 | `ExecutionAuditLogRepository`, fenced-effect and outbound-call stores | The audit log of lease takeovers, and the rows of `Idempotency.runOnce` / `sendOnce` (each expires by its call's `ttl`) |
 
 :::note[Multi-instance testing with the in-memory database vs SQLite `:memory:`]
-`testWith(App, { instances: 2 })` shares the built-in in-memory stores across all instances in the test automatically. However, `SqliteDriver.inMemory()` creates a **separate** in-memory database per connection, so two instances will not see each other's rows. To test multiple instances against a shared SQLite database, point the driver's `path` in a test environment at a temporary file created with `fs.mkdtempSync`.
+`testWith(App, { instances: 2 })` shares the built-in in-memory stores across all instances in the test automatically. However, `SqliteDriver.inMemory()` creates a **separate** in-memory database per connection, so two instances will not see each other's rows. To test multiple instances against a shared SQLite database, point the driver's `path` (through an `env` override of the test profile, `configureEnv(appEnv, { … })`) at a temporary file created with `fs.mkdtempSync`.
 :::
 
 ---

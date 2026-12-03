@@ -9,7 +9,7 @@ In **AGBoss** (*Agent Graph Builder Open Source System*) and its declarative spe
 
 | Decorator | Public Entry & File Convention | Role in the Application |
 | :--- | :--- | :--- |
-| [`@Application`](/reference/application/) | `agboss` (`*.application.ts`) | Single assembly root binding workflows, environment, `modelProvider` and `providers`, `storage`, budgets, PII, guardrails, health checks, and observers |
+| [`@Application`](/reference/application/) | `agboss` (`*.application.ts`) | Single assembly root binding workflows, `modelProvider` and `providers`, `storage`, budgets, PII, guardrails, health checks, and observers |
 | [`@Workflow`](/reference/workflow/) | `agboss` (`*.workflow.ts`) | Typed state graph declaring `flow` paths, `historyTtl` (required), `executionLimits`, `memory`, and `defaults` |
 | [`@WorkflowStart`](/reference/workflow-start/) / [`@WorkflowFinish`](/reference/workflow-finish/) | `agboss` (`*.workflow-start.ts` / `*.workflow-finish.ts`) | Entry (`input: Dto`) and exit (`output: Dto`, a pure boundary port) of a workflow |
 | [`@Agent`](/reference/agent/) | `agboss` (`*.agent.ts` + `*.prompt.md`) | LLM reasoning node with `model`, `prompt` (a `PromptSource`: a file path, `inline(…)` or a list), `tools`, `rag`, `judges`, `input`, and `output` |

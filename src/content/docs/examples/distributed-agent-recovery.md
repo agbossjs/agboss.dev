@@ -33,7 +33,7 @@ Coordinator                  Worker A (PID 1)         Worker B (PID 2)         S
 ───────────                  ────────────────         ────────────────         ──────────────────────────
 ATTEMPT 1: Parallel Staging, Gate Failure, LIFO Saga Rollback & AI Recovery Plan
 1. DecomposeReleaseTasks ───────────────────────────────────────────────────►  3 module tasks created
-2. toParallelWorkflows(ModuleWorkerWorkflow, ChildPlacement.AnyWorker) ───►  enqueue 3 child runs
+2. forEachItem(toWorkflow(ModuleWorkerWorkflow)), placement AnyWorker ──►  enqueue 3 child runs
                              3a. Claim & stage        3b. Claim & stage
                                  auth-service             telemetry-collector
                                  (+ payment-engine)       (.artifact.json)
@@ -491,14 +491,13 @@ export class ShowcaseExecBudget implements BudgetHandler { maxSpend(): Usd { ret
 // @snippet
 -->
 ```ts title="tests/workflows/release-coordinator/release-coordinator.workflow.test.ts" file=release-coordinator.workflow.test.ts
-import { Application, EmptyEnvironment } from "@agboss/core";
+import { Application } from "@agboss/core";
 import { callTool, replyWith, testWith } from "@agboss/core/testing";
 import { expect } from "vitest";
 
 @Application({
   name: "distributed-agent-recovery-app",
   version: "1.0.0",
-  environment: EmptyEnvironment,
   workflows: [ReleaseCoordinatorWorkflow],
   budgets: [ShowcaseAppBudget, ShowcaseTenantBudget, ShowcaseExecBudget],
 })

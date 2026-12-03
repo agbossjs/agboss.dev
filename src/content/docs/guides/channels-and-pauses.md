@@ -20,7 +20,6 @@ import {
   ChannelInterpretation,
   ChannelInterpreter,
   ChannelOutcome,
-  EmptyEnvironment,
   PauseRespondent,
   Tool,
   ToolApproval,
@@ -167,7 +166,6 @@ export class RefundExecBudget implements BudgetHandler { maxSpend(): Usd { retur
 @Application({
   name: "refund-application",
   version: "1.0.0",
-  environment: EmptyEnvironment,
   workflows: [RefundWorkflow],
   modelProvider: RefundModelProvider,
   providers: [RefundModelProvider],
@@ -296,7 +294,7 @@ test("triggers workflow via webhook, pauses for Slack approval, and resumes via 
 When embedding AGBoss inside an HTTP server (Fastify, Express, Hono, Next.js route handlers, or NestJS), follow these five architectural rules:
 
 1. **Boot `createApp` once at process startup — never per request:**
-   Call `const app = await createApp(RefundApplication, { env: "prod", handleSignals: true })` once when your HTTP server starts. `createApp` initializes your DI container (`onInit` -> `onStart`), opens the storage's connection pool, starts the 30-second orphan recovery sweep, and validates all `@ModelProvider` and environment contracts. It listens for `SIGTERM` / `SIGINT` only with `handleSignals: true`.
+   Call `const app = await createApp(RefundApplication, { profile: "prod", handleSignals: true })` once when your HTTP server starts. `createApp` initializes your DI container (`onInit` -> `onStart`), opens the storage's connection pool, starts the 30-second orphan recovery sweep, and validates all `@ModelProvider` and `defineEnv` references (every missing variable is reported at once). It listens for `SIGTERM` / `SIGINT` only with `handleSignals: true`.
 2. **Use deterministic `threadId` from the webhook's domain entity:**
    When starting a workflow from a webhook (`app.execute(Start, dto, { threadId: "order:ord_99", ownerId, tenant: { tenantId } })`), derive `threadId` from your business entity ID (or webhook event ID) so multi-turn follow-ups and `app.cancel(threadId, { tenantId })` address the exact conversation thread.
 3. **Return `202 Accepted` immediately when `result.status === ExecutionStatus.Paused`:**

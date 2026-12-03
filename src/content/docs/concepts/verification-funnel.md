@@ -65,7 +65,6 @@ import {
   Budget,
   BudgetPeriod,
   BudgetScope,
-  EmptyEnvironment,
   Tool,
   Workflow,
   WorkflowFinish,
@@ -133,7 +132,6 @@ export class FunnelExecBudget implements BudgetHandler { maxSpend(): Usd { retur
 @Application({
   name: "refund-verification-application",
   version: "1.0.0",
-  environment: EmptyEnvironment,
   workflows: [RefundVerificationWorkflow],
   modelProvider: OpenRouterModelProvider,
   providers: [OpenRouterModelProvider, DecisionsModelProvider],
@@ -201,11 +199,11 @@ import { CitationFormatJudge, RefundPolicyGroundedJudge } from "../src/funnel/re
 
 const test = testWith(RefundVerificationApplication);
 
-test("runs $0 unit runners and cascading judges in Loop 1", async ({
+test("runs $0 unit tests and cascading judges in Loop 1", async ({
   app,
   mockModel,
 }) => {
-  // 1. Isolated unit runners ($0, 1ms):
+  // 1. Isolated unit tests ($0, 1ms):
   const runTool = testUnit(IssueRefundTool);
   const toolRes = await runTool({ orderId: "ORD-101", amountCents: 2500 });
   expect(toolRes.output.confirmation).toContain("[ORD-101]");

@@ -14,7 +14,6 @@
 				"  Budget,",
 				"  BudgetPeriod,",
 				"  BudgetScope,",
-				"  EmptyEnvironment,",
 				"  type BudgetHandler,",
 				"} from \"@agboss/core\";",
 				"import { usd, type Usd } from \"@agboss/core/units\";",
@@ -32,7 +31,6 @@
 				"@Application({",
 				"  name: \"job-scout-application\",",
 				"  version: \"1.0.0\",",
-				"  environment: EmptyEnvironment,",
 				"  workflows: [JobScoutWorkflow],",
 				"  modelProvider: JobScoutModelProvider,",
 				"  providers: [JobScoutModelProvider, JobIndexService],",
@@ -818,7 +816,7 @@
 			"problem": "Ad-hoc console logging misses child workflow trees, parallel branch verdicts, and model retry reasons.",
 			"solution": "Give an <code>@Observer</code> class any of the typed hooks (<code>onExecutionEnd</code>, <code>onAgentRetry</code>, ...) and list it in <code>@Application</code>.",
 			"code": [
-				"import { Application, Budget, BudgetPeriod, BudgetScope, EmptyEnvironment, Observer, Workflow, WorkflowFinish, WorkflowStart, onStart, type AgentStartEvent, type BudgetHandler, type ExecutionEndEvent, type ExecutionRejectedEvent, Ttl } from \"@agboss/core\";",
+				"import { Application, Budget, BudgetPeriod, BudgetScope, Observer, Workflow, WorkflowFinish, WorkflowStart, onStart, type AgentStartEvent, type BudgetHandler, type ExecutionEndEvent, type ExecutionRejectedEvent, Ttl } from \"@agboss/core\";",
 				"import { WorkflowStartTextDto } from \"@agboss/core/dto\";",
 				"import { usd, type Usd } from \"@agboss/core/units\";",
 				"",
@@ -913,13 +911,12 @@
 				{
 					"file": "src/support.application.ts",
 					"code": [
-						"import { Application, EmptyEnvironment } from \"@agboss/core\";",
+						"import { Application } from \"@agboss/core\";",
 						"import { SupportTenantContext, SupportExecutionContext } from \"./config/support-contexts.js\";",
 						"",
 						"@Application({",
 						"  name: \"support-application\",",
 						"  version: \"1.0.0\",",
-						"  environment: EmptyEnvironment,",
 						"  tenantContext: SupportTenantContext,",
 						"  executionContext: SupportExecutionContext,",
 						"  workflows: [SupportWorkflow],",
@@ -1003,24 +1000,16 @@
 			]
 		},
 		"environments": {
-			"file": "src/environments/prod.environment.ts",
+			"file": "src/config/prod.config.ts",
 			"problem": "Scattered <code>process.env</code> reads fail hours into a run and mix raw millisecond/dollar numbers without units.",
-			"solution": "<code>defineEnv</code> with <code>env</code> and <code>secret</code> validates every variable at startup, while <code>seconds()</code> and <code>usd()</code> enforce typed units.",
+			"solution": "<code>defineEnv</code> with <code>env</code> and <code>secret</code> validates every variable at startup, <code>configureEnv</code> sets the values per profile, and <code>seconds()</code> and <code>usd()</code> enforce typed units.",
 			"code": [
-				"import { env, secret } from \"@agboss/core\";",
-				"import { seconds, usd } from \"@agboss/core/units\";",
-				"import type { AppEnvironment } from \"./app.environment.js\";",
+				"import { configureEnv, defineConfig } from \"@agboss/core\";",
+				"import { appEnv } from \"../app.env.js\";",
 				"",
-				"export const environment: AppEnvironment = {",
-				"  openRouterApiKey: secret(\"OPENROUTER_API_KEY\"),",
-				"  piiPseudonymKey: secret(\"PII_PSEUDONYM_KEY\"),",
-				"  sqlitePath: env(\"AGBOSS_SQLITE_PATH\", {",
-				"    default: \"/var/lib/agboss/state.sqlite\",",
-				"  }),",
-				"  webhookBaseUrl: env.optional(\"WEBHOOK_BASE_URL\"),",
-				"  requestTimeout: seconds(30),",
-				"  dailyTenantCap: usd(50),",
-				"};"
+				"export default defineConfig({",
+				"  env: configureEnv(appEnv, { port: 8080, debug: false }),",
+				"});"
 			],
 			"files": [
 				{
@@ -1048,7 +1037,6 @@
 				"  Budget,",
 				"  BudgetPeriod,",
 				"  BudgetScope,",
-				"  EmptyEnvironment,",
 				"  type BudgetHandler,",
 				"} from \"@agboss/core\";",
 				"import { usd, type Usd } from \"@agboss/core/units\";",
@@ -1068,7 +1056,6 @@
 				"@Application({",
 				"  name: \"support-application\",",
 				"  version: \"1.0.0\",",
-				"  environment: EmptyEnvironment,",
 				"  workflows: [SupportWorkflow],",
 				"  modelProvider: SupportModelProvider,",
 				"  providers: [SupportModelProvider],",
@@ -1220,7 +1207,7 @@
 			"problem": "Post-hoc token accounting only notices a runaway loop or parallel fan-out after the bill has already been incurred.",
 			"solution": "<code>@Budget</code> reserves estimated cost before each call and aborts sibling branches on <code>LimitError.Budget</code>.",
 			"code": [
-				"import { Application, EmptyEnvironment } from \"@agboss/core\";",
+				"import { Application } from \"@agboss/core\";",
 				"import {",
 				"  ApplicationDailyBudget,",
 				"  DeepResearchExecutionBudget,",
@@ -1233,7 +1220,6 @@
 				"@Application({",
 				"  name: \"support-application\",",
 				"  version: \"1.0.0\",",
-				"  environment: EmptyEnvironment,",
 				"  tenantContext: SupportTenantContext,",
 				"  workflows: [SupportWorkflow, DeepResearchWorkflow],",
 				"  budgets: [",
@@ -1302,7 +1288,7 @@
 				{
 					"file": "src/claims/claims.application.ts",
 					"code": [
-						"import { Application, Budget, BudgetPeriod, BudgetScope, EmptyEnvironment, type BudgetHandler } from \"@agboss/core\";",
+						"import { Application, Budget, BudgetPeriod, BudgetScope, type BudgetHandler } from \"@agboss/core\";",
 						"import { usd, type Usd } from \"@agboss/core/units\";",
 						"import { ClaimsDatabaseStorage } from \"./storages/claims.database-storage.js\";",
 						"",
@@ -1316,7 +1302,6 @@
 						"@Application({",
 						"  name: \"claims-application\",",
 						"  version: \"1.0.0\",",
-						"  environment: EmptyEnvironment,",
 						"  workflows: [],",
 						"  storage: ClaimsDatabaseStorage, // every store durable and shared: no [application.in-memory-…] warning",
 						"  budgets: [ClaimsAppBudget, ClaimsTenantBudget, ClaimsExecBudget],",
@@ -1331,7 +1316,7 @@
 			"problem": "When a worker pod crashes mid-step, another pod can double-execute side effects while the zombie pod still runs.",
 			"solution": "30s execution-tree leases and <code>ExecutionLeaseLostError</code> abort lost steps before the next tool call runs.",
 			"code": [
-				"import { Application, EmptyEnvironment } from \"@agboss/core\";",
+				"import { Application } from \"@agboss/core\";",
 				"import { expect } from \"vitest\";",
 				"import { testWith } from \"@agboss/core/testing\";",
 				"import { seconds } from \"@agboss/core/units\";",
@@ -1340,7 +1325,6 @@
 				"@Application({",
 				"  name: \"cluster-test-application\",",
 				"  version: \"1.0.0\",",
-				"  environment: EmptyEnvironment,",
 				"  workflows: [SupportWorkflow],",
 				"})",
 				"export class ClusterTestApplication {}",
@@ -1446,7 +1430,7 @@
 				{
 					"file": "test/order.workflow.test.ts",
 					"code": [
-						"import { Application, EmptyEnvironment } from \"@agboss/core\";",
+						"import { Application } from \"@agboss/core\";",
 						"import { expect } from \"vitest\";",
 						"import { testWith } from \"@agboss/core/testing\";",
 						"import { OrderWorkflow } from \"./order.workflow.js\";",
@@ -1455,7 +1439,6 @@
 						"@Application({",
 						"  name: \"order-application\",",
 						"  version: \"1.0.0\",",
-						"  environment: EmptyEnvironment,",
 						"  workflows: [OrderWorkflow],",
 						"  budgets: [OrderAppBudget, OrderTenantBudget, OrderExecBudget],",
 						"})",

@@ -273,7 +273,7 @@ export class JsExExecBudget implements BudgetHandler { maxSpend(): Usd { return 
 // @snippet
 -->
 ```ts title="test/job-scout.workflow.test.ts" file=job-scout.workflow.test.ts
-import { Application, EmptyEnvironment } from "@agboss/core";
+import { Application } from "@agboss/core";
 import { expect } from "vitest";
 import { replyWith, routeTo, testWith } from "@agboss/core/testing";
 import { JobScout } from "./job-scout.workflow.js";
@@ -287,7 +287,6 @@ import {
 @Application({
   name: "job-scout-example-app",
   version: "1.0.0",
-  environment: EmptyEnvironment,
   workflows: [JobScout],
   budgets: [JsExAppBudget, JsExTenantBudget, JsExExecBudget],
 })

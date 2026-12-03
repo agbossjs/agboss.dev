@@ -31,7 +31,7 @@ export class ClaimsDatabaseStorage {}
 ```
 
 ```ts title="src/claims/claims.application.ts" file=src/claims/claims.application.ts
-import { Application, Budget, BudgetPeriod, BudgetScope, EmptyEnvironment, type BudgetHandler } from "@agboss/core";
+import { Application, Budget, BudgetPeriod, BudgetScope, type BudgetHandler } from "@agboss/core";
 import { usd, type Usd } from "@agboss/core/units";
 import { ClaimsDatabaseStorage } from "./storages/claims.database-storage.js";
 
@@ -45,7 +45,6 @@ export class ClaimsExecBudget implements BudgetHandler { maxSpend(): Usd { retur
 @Application({
   name: "claims-application",
   version: "1.0.0",
-  environment: EmptyEnvironment,
   workflows: [],
   storage: ClaimsDatabaseStorage, // every store durable and shared: no [application.in-memory-…] warning
   budgets: [ClaimsAppBudget, ClaimsTenantBudget, ClaimsExecBudget],

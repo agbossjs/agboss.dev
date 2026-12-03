@@ -132,7 +132,6 @@ export class BedrockModelProvider {
 import {
   Agent,
   Application,
-  EmptyEnvironment,
   Budget,
   BudgetPeriod,
   BudgetScope,
@@ -187,7 +186,6 @@ export class MpExecBudget implements BudgetHandler { maxSpend(): Usd { return us
 @Application({
   name: "provider-demo-application",
   version: "1.0.0",
-  environment: EmptyEnvironment,
   workflows: [ProviderDemoWorkflow],
   modelProvider: CustomOpenRouterModelProvider,
   providers: [CustomOpenRouterModelProvider, DecisionsModelProvider],

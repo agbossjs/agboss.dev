@@ -149,7 +149,6 @@ export class FairDecisionJudge implements JudgeHandler<OfferDto | RefusalDto> {
 import {
   Agent,
   Application,
-  EmptyEnvironment,
   Workflow,
   WorkflowFinish,
   WorkflowStart,
@@ -220,7 +219,6 @@ export class JobScoutEvalWorkflow {}
 @Application({
   name: "job-scout-eval-application",
   version: "1.0.0",
-  environment: EmptyEnvironment,
   workflows: [JobScoutEvalWorkflow],
   modelProvider: ScoutEvalModelProvider,
   providers: [ScoutEvalModelProvider, EvalDecisionsModelProvider],

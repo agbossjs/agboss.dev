@@ -238,7 +238,7 @@ export class CombineClaimRepliesAction implements ActionHandler<CombineClaimRepl
 
 <!--
 ```ts file=src/support-routing.application.ts
-import { Application, Budget, BudgetPeriod, BudgetScope, EmptyEnvironment, type BudgetHandler } from "@agboss/core";
+import { Application, Budget, BudgetPeriod, BudgetScope, type BudgetHandler } from "@agboss/core";
 import { usd, type Usd } from "@agboss/core/units";
 import { SupportRoutingWorkflow } from "./workflows/support-routing.workflow.js";
 
@@ -252,7 +252,6 @@ export class RtExecBudget implements BudgetHandler { maxSpend(): Usd { return us
 @Application({
   name: "support-routing-application",
   version: "1.0.0",
-  environment: EmptyEnvironment,
   workflows: [SupportRoutingWorkflow],
   budgets: [RtAppBudget, RtTenantBudget, RtExecBudget],
 })

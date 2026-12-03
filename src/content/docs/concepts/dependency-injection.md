@@ -168,7 +168,7 @@ export class SearchJobsTool implements OnInit, OnDestroy {
 ```
 
 ```ts title="src/audit.application.ts" file=src/audit.application.ts
-import { Application, EmptyEnvironment } from "@agboss/core";
+import { Application } from "@agboss/core";
 import {
   AuditWorkflow,
   DiAppBudget,
@@ -180,7 +180,6 @@ import { LocalVllmModelProvider } from "./services/audit-trail.service.js";
 @Application({
   name: "audit-application",
   version: "1.0.0",
-  environment: EmptyEnvironment,
   workflows: [AuditWorkflow],
   modelProvider: LocalVllmModelProvider, // there is no default provider: the application names one
   providers: [LocalVllmModelProvider],
@@ -206,7 +205,7 @@ class FakeConnectionPool extends ConnectionPool {
   }
 }
 
-it("overrides ConnectionPool in both @Tool and custom @Rag unit runners", async () => {
+it("overrides ConnectionPool in both @Tool and custom @Rag testUnit runs", async () => {
   const runTool = testUnit(SearchJobsTool, {
     services: [FakeConnectionPool],
   });
@@ -247,7 +246,7 @@ AGBoss never locks you into built-in adapters. Every external integration is def
 Instead of calling `Date.now()`, `process.env`, or global singletons, AGBoss components inject framework contracts through `deps`:
 
 - **`Clock` (`deps: [Clock]`):** Every timestamp and sleep (`this.clock.now()`, `await this.clock.sleep(seconds(30))`) goes through the application's `Clock`. Under `testWith`, the container provides a `VirtualClock` that advances instantly with `await clock.advance(seconds(30))`.
-- **`ApplicationContext` (`deps: [ApplicationContext]`):** Provides `this.applicationContext.environment` (typed by your `AppEnvironment` contract), `environmentName`, and `instanceId`. Components always inject `ApplicationContext` rather than `AppEnvironment` directly.
+- **`ApplicationContext` (`deps: [ApplicationContext]`):** Provides `name`, `version`, `instanceId`, `startedAt`, `profiles`, and `host`. It carries no settings: a component reads its configuration from the application's `defineEnv` dictionary with `deps: [appEnv]` (typed `InferEnv<typeof appEnv>`), never from `process.env`.
 - **`ExecutionContext` (`deps: [ExecutionContext]`):** Provides read-only access to the current step's frame (`executionId`, `rootExecutionId`, `parentExecutionId`, `depth`, `threadId`, `ownerId`, `tenant.tenantId`, `signal`, and `step.idempotencyKey`), isolated via `AsyncLocalStorage` across concurrent runs and parallel branches.
 - **`TenantContext` (`deps: [MyTenantContext]`):** Subclass `TenantContext` and name it in `@Application({ tenantContext })` to pass typed per-request tenant metadata (`plan`, `region`, `dailyBudgetUsd`) into tools, actions, and budgets. Declaring it is also what switches on the tenant gate: the point calls of `App` then require `{ tenantId }`.
 

@@ -35,11 +35,9 @@ agboss g ec refund-edge-eval-case --suite support-desk-eval-suite --from-executi
 ```text
 src/
 ├── <app>.application.ts
-├── environments/
-│   ├── app.environment.ts
-│   ├── dev.environment.ts
-│   ├── prod.environment.ts
-│   └── test.environment.ts
+├── config/
+│   ├── app.env.ts                    # defineEnv: the application's process variables
+│   └── test.config.ts                # profile: configureEnv overrides tests run on
 ├── dto/                              # All *Dto contracts (1 DTO class = 1 file)
 │   └── <name>.dto.ts
 ├── agents/<name>/                    # Group A: prompt-capable components (always in subfolder)
@@ -108,9 +106,9 @@ src/
 
 | Command | What It Does |
 | :--- | :--- |
-| `agboss create <name>` (`agboss c`) | Scaffolds a new AGBoss project with `@agboss/core` (`dependencies`), `@agboss/cli` (`devDependencies`), `@Application`, workflow, environments, `eslint.config.js` (`@agboss/core/eslint`), `.agboss/types.d.ts`, `AGENTS.md`, `CLAUDE.md`, 13 AI coding skills, and Vitest tests |
+| `agboss create <name>` (`agboss c`) | Scaffolds a new AGBoss project with `@agboss/core` (`dependencies`), `@agboss/cli` (`devDependencies`), `@Application`, workflow, a `defineEnv` settings file and a test profile, `eslint.config.js` (`@agboss/core/eslint`), `.agboss/types.d.ts`, `AGENTS.md`, `CLAUDE.md`, 13 AI coding skills, and Vitest tests |
 | `agboss generate <kind> <name>` (`agboss g`) | Generates and wires an `agent`, `router`, `tool`, `arbiter`, `mcp`, `rag`, `workflow`, `openapi` client, or `eval-case` (`--from-execution <executionId>`) |
-| `agboss check [--application <path>]` | Writes `.agboss/types.d.ts`, syncs `.claude/skills/agboss/` (`SKILL.md` + 13 reference modules), and validates all flow, assembly, environment, and prompt rules without calling models |
+| `agboss check [--application <path>]` | Writes `.agboss/types.d.ts`, syncs `.claude/skills/agboss/` (`SKILL.md` + 13 reference modules), and validates all flow, assembly, settings, and prompt rules without calling models |
 | `agboss check --strict` | Treats analyser warnings (`[flow.path-too-deep]`, `[judge.same-model-family]`) and assembly warnings (`[application.in-memory-cost-ledger]`, `[application.in-memory-child-queue]`) as errors |
 | `agboss check --models` | Verifies every model setting across the application against its resolved `@ModelProvider` |
 | `agboss check --cassettes` | Verifies recorded VCR cassettes against current `promptHash` and `schemaHash` fingerprints (`[vcr.stale-cassette]`) |

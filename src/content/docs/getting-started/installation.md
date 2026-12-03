@@ -30,7 +30,7 @@ npx --yes --package=@agboss/cli agboss create support-desk --yes --agents "triag
 ```
 
 Every scaffolded project also includes:
-- **Typed workflow skeleton & environments:** `@WorkflowStart`, `@Router`, `@Agent` classes with `*.prompt.md` files, `@WorkflowFinish`, `@Application`, and `environments/` (`dev`, `staging`, `prod`, `test`).
+- **Typed workflow skeleton & settings:** `@WorkflowStart`, `@Router`, `@Agent` classes with `*.prompt.md` files, `@WorkflowFinish`, `@Application`, and `src/config/` (a `defineEnv` file `app.env.ts` and a `test` profile; add `prod.config.ts` and others as you need them).
 - **Pre-configured ESLint flat config (`eslint.config.js` via `@agboss/core/eslint`):** Enforces `agboss/no-component-state` (stateless singleton components), `agboss/no-direct-time` (using injected `Clock` instead of `Date.now()` / `setTimeout`), and `FLOW_CHAIN_RULE` (`@stylistic/newline-per-chained-call` — one chained method call per line in `*.workflow.ts`):
 
 ```ts title="eslint.config.ts"
@@ -80,7 +80,7 @@ npx agboss g openapi pets --url ./pets.yaml --workflow support-desk-workflow --a
 
 ## Verify your installation
 
-Run `agboss check` to generate `.agboss/types.d.ts`, sync the 13 reference modules in `.claude/skills/agboss/`, and statically verify every flow path, DTO handoff, environment field, and prompt file offline without making any LLM calls:
+Run `agboss check` to generate `.agboss/types.d.ts`, sync the 13 reference modules in `.claude/skills/agboss/`, and statically verify every flow path, DTO handoff, `defineEnv` variable, and prompt file offline without making any LLM calls:
 
 ```bash
 npx agboss check

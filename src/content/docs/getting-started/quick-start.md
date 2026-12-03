@@ -44,7 +44,7 @@ npx agboss check
 The example below defines a customer support workflow and its enclosing `@Application`, then executes a turn via `app.execute`. There is no built-in model provider: the application names the `@ModelProvider` that serves its models (here OpenRouter through its driver), and the key is a `secret(…)` reference read once at start.
 
 ```ts title="src/support.workflow.ts" file=src/support.workflow.ts
-import { Agent, Application, Budget, BudgetPeriod, BudgetScope, createApp, EmptyEnvironment, inline, onStart, secret, Ttl, Workflow, WorkflowFinish, WorkflowStart, type BudgetHandler } from "@agboss/core";
+import { Agent, Application, Budget, BudgetPeriod, BudgetScope, createApp, inline, onStart, secret, Ttl, Workflow, WorkflowFinish, WorkflowStart, type BudgetHandler } from "@agboss/core";
 import { WorkflowFinishTextDto, WorkflowStartTextDto } from "@agboss/core/dto";
 import { ModelCost, ModelProvider, OpenRouterDriver } from "@agboss/core/models";
 import { minutes, usd, type Usd } from "@agboss/core/units";
@@ -127,7 +127,6 @@ export class SupportExecutionBudget implements BudgetHandler {
 @Application({
   name: "support-application",
   version: "1.0.0",
-  environment: EmptyEnvironment,
   workflows: [SupportWorkflow],
   modelProvider: OpenRouterModelProvider,
   providers: [OpenRouterModelProvider],

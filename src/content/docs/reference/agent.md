@@ -123,14 +123,13 @@ export class OfferReviewWorkflow {}
 ```
 
 ```ts title="src/offer.application.ts" file=src/offer.application.ts
-import { Application, EmptyEnvironment } from "@agboss/core";
+import { Application } from "@agboss/core";
 import { AgAppBudget, AgExecBudget, AgModelProvider, AgTenantBudget } from "./agents/offer-deps.js";
 import { OfferReviewWorkflow } from "./workflows/offer-review.workflow.js";
 
 @Application({
   name: "offer-application",
   version: "1.0.0",
-  environment: EmptyEnvironment,
   workflows: [OfferReviewWorkflow],
   modelProvider: AgModelProvider,
   providers: [AgModelProvider],

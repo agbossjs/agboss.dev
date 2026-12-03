@@ -128,7 +128,6 @@ import {
   Budget,
   BudgetPeriod,
   BudgetScope,
-  EmptyEnvironment,
   type BudgetHandler,
 } from "@agboss/core";
 import { usd, type Usd } from "@agboss/core/units";
@@ -146,7 +145,6 @@ export class JsExecBudget implements BudgetHandler { maxSpend(): Usd { return us
 @Application({
   name: "job-scout-application",
   version: "1.0.0",
-  environment: EmptyEnvironment,
   workflows: [JobScoutWorkflow],
   modelProvider: JobScoutModelProvider,
   providers: [JobScoutModelProvider, JobIndexService],
@@ -219,7 +217,6 @@ export class JobScoutWorkflow {}
 | :--- | :--- | :--- | :--- |
 | `deps` | `readonly Token[]` | No | Ordered list of constructor dependency tokens (`ApplicationContext`, `ExecutionContext`, `TenantContext`, `Clock`, `Logger`, `Idempotency`, `DecisionModel`, a `defineEnv` dictionary, or other `@Injectable` classes) verified against constructor parameters by TypeScript. |
 | `injectAs` | `readonly Class[]` | No | The port(s) this class serves: a dependant that asks for the port gets this class, and a test replaces it by another class naming the same port. |
-| `environmentFields` | `EnvironmentFields` | No | Environment fields the service reads (for example `EnvironmentField.secret()`), checked against the environment contract. |
 
 ## What related entities work with `@Injectable`?
 

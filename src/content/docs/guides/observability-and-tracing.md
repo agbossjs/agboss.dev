@@ -10,7 +10,7 @@ Operating multi-agent systems in production requires visibility into every workf
 Any class decorated `@Observer({ name?, description?, workflows?, agents?, deps? })` and listed in `@Application({ observers: [...] })` has a method per hook it wants (`onExecutionStart`, `onExecutionEnd`, `onExecutionError`, `onExecutionRejected`, `onExecutionPause`, `onExecutionResume`, `onExecutionCancel`, `onExecutionStop`, `onAgentStart`, `onAgentEnd`, `onAgentRetry`, `onToolStart`, `onToolEnd`, `onInterruptCleanupError`, `onValuesOutdated`, and more — every hook optional). The 0.1.0 single-hook interfaces (`OnExecutionEnd`, `OnAgentStart`, …) and `@Injectable` + `implements On…` are removed; a listed class without `@Observer` is `[observer.not-an-observer]`, a misspelt `on…` method `[observer.unknown-hook]`. `workflows` and `agents` pass only the events of those workflows or agents to the observer, so a hook needs no `if (event.workflow.name !== …) return`. A cancel and a stop are outcomes: `onExecutionCancel` and `onExecutionStop` (a root's cancel no longer reaches `onExecutionError`). Event fields follow the output vocabulary: `ToolStartEvent` has `tool`, `agent?` and `input`; every end event has `output`. All event payloads are pre-masked by the application and workflow `@PiiPolicy` rules before reaching your observer:
 
 ```ts title="src/observers/audit.observer.ts" file=src/observers/audit.observer.ts
-import { Application, Budget, BudgetPeriod, BudgetScope, EmptyEnvironment, Observer, Workflow, WorkflowFinish, WorkflowStart, onStart, type AgentStartEvent, type BudgetHandler, type ExecutionEndEvent, type ExecutionRejectedEvent, Ttl } from "@agboss/core";
+import { Application, Budget, BudgetPeriod, BudgetScope, Observer, Workflow, WorkflowFinish, WorkflowStart, onStart, type AgentStartEvent, type BudgetHandler, type ExecutionEndEvent, type ExecutionRejectedEvent, Ttl } from "@agboss/core";
 import { WorkflowStartTextDto } from "@agboss/core/dto";
 import { usd, type Usd } from "@agboss/core/units";
 
@@ -95,7 +95,6 @@ export class PingExecBudget implements BudgetHandler {
 @Application({
   name: "ping-application",
   version: "1.0.0",
-  environment: EmptyEnvironment,
   workflows: [PingWorkflow],
   budgets: [PingAppBudget, PingTenantBudget, PingExecBudget],
   observers: [MetricsObserver],

@@ -21,7 +21,7 @@ import {
   Budget,
   BudgetPeriod,
   BudgetScope,
-  EmptyEnvironment,
+ 
   Arbitrate,
   WorkflowFinish,
   WorkflowStart,
@@ -170,7 +170,6 @@ export class ReviewExecBudget implements BudgetHandler { maxSpend(): Usd { retur
 @Application({
   name: "review-application",
   version: "1.0.0",
-  environment: EmptyEnvironment,
   workflows: [ParallelReviewWorkflow],
   modelProvider: ReviewModelProvider,
   providers: [ReviewModelProvider],

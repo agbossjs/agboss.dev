@@ -136,7 +136,7 @@ export class RefundCardPaymentTool {
 
 <!--
 ```ts file=src/support.application.ts
-import { Agent, Application, Budget, BudgetPeriod, BudgetScope, EmptyEnvironment, Workflow, WorkflowFinish, WorkflowStart, onStart, secret, type BudgetHandler, inline, Ttl } from "@agboss/core";
+import { Agent, Application, Budget, BudgetPeriod, BudgetScope, Workflow, WorkflowFinish, WorkflowStart, onStart, secret, type BudgetHandler, inline, Ttl } from "@agboss/core";
 import { WorkflowStartTextDto } from "@agboss/core/dto";
 import { ModelCost, ModelProvider, OpenRouterDriver } from "@agboss/core/models";
 import { minutes, usd, type Usd } from "@agboss/core/units";
@@ -191,7 +191,6 @@ export class SupportExecBudget implements BudgetHandler { maxSpend(): Usd { retu
 @Application({
   name: "support-application",
   version: "1.0.0",
-  environment: EmptyEnvironment,
   workflows: [SupportWorkflow],
   modelProvider: SupportModelProvider,
   providers: [SupportModelProvider],

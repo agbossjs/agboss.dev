@@ -104,7 +104,7 @@ export class RoleMatchWorkflow {}
 
 <!--
 ```ts file=src/role-match.application.ts
-import { Application, Budget, BudgetPeriod, BudgetScope, EmptyEnvironment, type BudgetHandler } from "@agboss/core";
+import { Application, Budget, BudgetPeriod, BudgetScope, type BudgetHandler } from "@agboss/core";
 import { usd, type Usd } from "@agboss/core/units";
 import { RoleMatchWorkflow } from "./workflows/role-match/role-match.workflow.js";
 
@@ -118,7 +118,6 @@ export class RmExecBudget implements BudgetHandler { maxSpend(): Usd { return us
 @Application({
   name: "role-match-application",
   version: "1.0.0",
-  environment: EmptyEnvironment,
   workflows: [RoleMatchWorkflow],
   budgets: [RmAppBudget, RmTenantBudget, RmExecBudget],
 })
@@ -172,5 +171,5 @@ Every `@WorkflowStart` class name ends with `WorkflowStart` and its `name` optio
 | `onStart(StartClass)` | `"@agboss/core"` | Starts a flow path in `@Workflow({ flow })`; the start's `input` DTOs (one value per field of a map) are placed into Path Scope with nothing written after it. |
 | `WorkflowStartTextDto` | `"@agboss/core/dto"` | Standard built-in DTO (`{ text: string }`) for chat and text-first workflow entry points. |
 | `app.execute(StartClass, input, options?)` | `"@agboss/core"` | Executes the workflow owning `StartClass` with compile-checked `InputOf<StartClass>` payload. |
-| `ExecutionOptions` | `"@agboss/core"` | Optional third argument to `app.execute`: `{ threadId, ownerId, tenant, execution, signal, includeRecord }`. |
+| `ExecutionOptions` | `"@agboss/core"` | Optional third argument to `app.execute`: `{ threadId, ownerId, tenant, execution, deadline, signal, onStream, includeRecord }`. |
 | `ExecutionOutput` | `"@agboss/core"` | Return value of `app.execute`: discriminated by `status` (`Finished`, `Paused`, `Stopped` or `Cancelled`). |

@@ -112,7 +112,6 @@ import {
   Budget,
   BudgetPeriod,
   BudgetScope,
-  EmptyEnvironment,
   Workflow,
   WorkflowFinish,
   WorkflowStart,
@@ -152,7 +151,6 @@ export class DtoExecBudget implements BudgetHandler { maxSpend(): Usd { return u
 @Application({
   name: "offer-draft-application",
   version: "1.0.0",
-  environment: EmptyEnvironment,
   workflows: [OfferDraftWorkflow],
   budgets: [DtoAppBudget, DtoTenantBudget, DtoExecBudget],
 })
@@ -243,6 +241,6 @@ export class ReservationDto {
 | `PlainTextDto`, `WorkflowStartTextDto`, `WorkflowFinishTextDto` | `"@agboss/core/dto"` | Built-in standard text DTOs (`{ text: string }`) for plain-text agent judges, workflow starts, and workflow finishes (`WorkflowFinishTextDto extends PlainTextDto`). |
 | `MoneyDto`, `AddressDto`, `ContactInfoDto`, `PersonNameDto`, `DateRangeDto`, `DateTimeRangeDto` | `"@agboss/core/dto"` | Ready-made DTOs; `MoneyDto` follows the currency's ISO 4217 minor unit (`JPY` 0 digits, `USD` 2, `KWD` 3) and refuses a code that is no money. |
 | `FileDto`, `WorkflowFinishFileDto`, `WorkflowFinishFilesDto` | `"@agboss/core/dto"` | A file carried by a workflow (the A2A prefix is gone: `FileDto`, `@File`, `Files`). |
-| `ToolCallApprovalAskDto` & `ToolCallApprovalDecisionDto` | `"@agboss/core/dto"` | Built-in standard DTOs of `@ToolApproval` pauses (`{ approved: boolean, reason?: string, overrideArguments?: ... }`). |
+| `ToolCallApprovalAskDto` & `ToolCallApprovalDecisionDto` | `"@agboss/core/dto"` | Built-in standard DTOs of `@ToolApproval` pauses (`{ approved: boolean, reason?: string, overrideInput?: ... }`). |
 | `oneOf(DtoA, DtoB)`, `listOf(A, B, …)`, `optional(Dto)`, `historyOf(Dto, { maxPrevious })` | `"@agboss/core"` | Path Scope type wrappers used in `@Agent` / `@Action` / `@Router` `input` and `output` contracts (no longer re-exported from `@agboss/core/dto`). `listOf` is variadic: `listOf(ScoreDto, RejectedDto)` is a polymorphic list. |
 | `Metadata`, `Tracked<T, P>` | `"@agboss/core"` | An input field is the DTO itself, typed `Tracked<T, P>`; `Metadata.createdBy(value)` tells who made it. `variant` and `isVariant` are gone: an action returns a plain object for a `oneOf` output, told apart by its strict schema (`[dto.ambiguous-one-of]` when two classes could both match). |

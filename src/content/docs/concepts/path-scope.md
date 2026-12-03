@@ -168,7 +168,7 @@ export class OfferExecBudget implements BudgetHandler { maxSpend(): Usd { return
 // @snippet
 -->
 ```ts title="test/offer-scope.workflow.test.ts" file=offer-scope.workflow.test.ts
-import { Application, EmptyEnvironment } from "@agboss/core";
+import { Application } from "@agboss/core";
 import { expect } from "vitest";
 import { replyWith, testWith } from "@agboss/core/testing";
 import { OfferScopeWorkflow } from "./offer-scope.workflow.js";
@@ -186,7 +186,6 @@ import {
 @Application({
   name: "offer-scope-application",
   version: "1.0.0",
-  environment: EmptyEnvironment,
   workflows: [OfferScopeWorkflow],
   budgets: [OfferAppBudget, OfferTenantBudget, OfferExecBudget],
 })

@@ -95,7 +95,6 @@ import {
   Budget,
   BudgetPeriod,
   BudgetScope,
-  EmptyEnvironment,
   type BudgetHandler,
 } from "@agboss/core";
 import { usd, type Usd } from "@agboss/core/units";
@@ -115,7 +114,6 @@ export class PiiExecBudget implements BudgetHandler { maxSpend(): Usd { return u
 @Application({
   name: "support-application",
   version: "1.0.0",
-  environment: EmptyEnvironment,
   workflows: [SupportWorkflow],
   modelProvider: SupportModelProvider,
   providers: [SupportModelProvider],

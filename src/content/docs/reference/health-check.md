@@ -65,18 +65,6 @@ export class ClaimsApiHealthCheck {
 ```
 
 <!--
-```ts file=src/environments/app.environment.ts
-export class ClusterEnvironment {
-  sqlitePath!: string;
-}
-```
-```ts file=src/environments/prod.environment.ts
-import type { ClusterEnvironment } from "./app.environment.js";
-
-export const environment: ClusterEnvironment = {
-  sqlitePath: ":memory:",
-};
-```
 ```ts file=src/worker.database-storage.ts
 import { DatabaseStorage, SqliteDriver } from "@agboss/core";
 import { hours } from "@agboss/core/units";
@@ -122,7 +110,6 @@ export class WorkerExecBudget implements BudgetHandler { maxSpend(): Usd { retur
 ```ts title="src/worker-cluster.application.ts" file=src/worker-cluster.application.ts
 import { Application } from "@agboss/core";
 import { hours, seconds } from "@agboss/core/units";
-import { ClusterEnvironment } from "./environments/app.environment.js";
 import { WorkerDatabaseStorage } from "./worker.database-storage.js";
 import { ClaimsApiHealthCheck, ClaimsApiService } from "./health/claims-api.health-check.js";
 import {
@@ -135,7 +122,6 @@ import {
 @Application({
   name: "worker-cluster-application",
   version: "1.0.0",
-  environment: ClusterEnvironment,
   workflows: [WorkerPingWorkflow],
   storage: WorkerDatabaseStorage, // checkpoints, records, pauses, ledger, leases, trees and rate limits
   providers: [ClaimsApiService],
@@ -157,7 +143,7 @@ import { createApp, type HealthReport } from "@agboss/core";
 import { WorkerClusterApplication } from "./worker-cluster.application.js";
 
 export async function startProbeServer(): Promise<void> {
-  const app = await createApp(WorkerClusterApplication, { env: "prod" });
+  const app = await createApp(WorkerClusterApplication, { profile: "prod" });
 
   createServer((req, res) => {
     const probe: Promise<HealthReport> | undefined =

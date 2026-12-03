@@ -152,7 +152,7 @@ export class OrderExecBudget implements BudgetHandler { maxSpend(): Usd { return
 // @snippet
 -->
 ```ts title="test/order.workflow.test.ts" file=order.workflow.test.ts
-import { Application, EmptyEnvironment } from "@agboss/core";
+import { Application } from "@agboss/core";
 import { expect } from "vitest";
 import { testWith } from "@agboss/core/testing";
 import { OrderWorkflow } from "./order.workflow.js";
@@ -161,7 +161,6 @@ import { OrderWorkflowFinish, OrderWorkflowStart } from "./order.components.js";
 @Application({
   name: "order-application",
   version: "1.0.0",
-  environment: EmptyEnvironment,
   workflows: [OrderWorkflow],
   budgets: [OrderAppBudget, OrderTenantBudget, OrderExecBudget],
 })
@@ -184,7 +183,7 @@ test("reserves stock and ships order on the happy path", async ({ app }) => {
 | `StepError.Child` | `.onError(StepError.Child, ...)` after `.toWorkflow(Child)` | When a child workflow execution fails without reaching one of its `@WorkflowFinish` nodes |
 | `LimitError.Visits` | `.onError(LimitError.Visits, ...)` | When an `@Agent` or `@Router` in a review loop exceeds its `maxVisits` ceiling |
 | `LimitError.Budget` / `LimitError.Steps` / `LimitError.Depth` / `LimitError` | `.onError(LimitError, ...)` | When an execution or step limit is exceeded. **Note (`[graph.limit-handler-uses-model]`):** side paths catching limit errors may only run deterministic `@Action` and `DecidedBy.Code` `@Router` steps — invoking an `@Agent` or `DecidedBy.Model` `@Router` inside a limit handler is rejected at assembly time. |
-| `StepError` | `.onError(StepError, ...)` after `.join()` | When one or more parallel branches fail during `.toParallelAgents()` or `.toParallelWorkflows()` |
+| `StepError` | `.onError(StepError, ...)` after `.join()` | When one or more parallel branches fail during `.inParallel([...])` or `.forEachItem(...)` |
 | `StepError.QuorumNotReached` | `.onError(StepError.QuorumNotReached, ...)` after `.joinQuorum()` / `.joinQuorumGroups()` | When too many branches fail or the quorum `deadline` expires before the quorum is satisfied |
 
 ## How error matching and checkpoint recovery work

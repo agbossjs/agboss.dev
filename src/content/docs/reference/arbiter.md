@@ -260,7 +260,7 @@ export class RiskQuorumWorkflow {}
 
 <!--
 ```ts file=src/risk.application.ts
-import { Application, Budget, BudgetPeriod, BudgetScope, EmptyEnvironment, type BudgetHandler } from "@agboss/core";
+import { Application, Budget, BudgetPeriod, BudgetScope, type BudgetHandler } from "@agboss/core";
 import { usd, type Usd } from "@agboss/core/units";
 import { DecisionsModelProvider, RiskModelProvider } from "./agents/risk.agents.js";
 import { RiskQuorumWorkflow } from "./workflows/risk-quorum.workflow.js";
@@ -275,7 +275,6 @@ export class RqExecBudget implements BudgetHandler { maxSpend(): Usd { return us
 @Application({
   name: "risk-quorum-application",
   version: "1.0.0",
-  environment: EmptyEnvironment,
   workflows: [RiskQuorumWorkflow],
   modelProvider: RiskModelProvider,
   providers: [RiskModelProvider, DecisionsModelProvider],

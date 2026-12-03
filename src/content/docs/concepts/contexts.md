@@ -7,11 +7,11 @@ AGBoss strictly separates **domain state** (DTOs carried in the Path Scope and p
 
 ## How the three context levels are structured
 
-Each level links upward to its parent, so a component injecting `ExecutionContext` can reach `executionContext.tenant` and `executionContext.tenant.application`, and `ApplicationContext.environment` provides typed access to the application's environment contract:
+Each level links upward to its parent, so a component injecting `ExecutionContext` can reach `executionContext.tenant` and `executionContext.tenant.application`. `ApplicationContext` carries identity only; settings come from the application's `defineEnv` dictionary (`deps: [appEnv]`):
 
 | Context Class | Lifecycle Scope | Key Properties | Typical Consumers |
 | :--- | :--- | :--- | :--- |
-| `ApplicationContext` | Singleton per booted `App` instance | `name`, `version`, `instanceId`, `startedAt`, `environmentName`, `environment`, `host` (`hostname`, `pid`, `platform`, `runtimeVersion`) | Startup `@Injectable` services, `@Budget` (`Application` scope), observers |
+| `ApplicationContext` | Singleton per booted `App` instance | `name`, `version`, `instanceId`, `startedAt`, `profiles`, `host` (`hostname`, `pid`, `platform`, `runtimeVersion`) | Startup `@Injectable` services, `@Budget` (`Application` scope), observers |
 | `TenantContext` | Per organization / tenant | `tenantId` (`"default"` when omitted), `weight` (positive integer for fair `@ModelProvider` queuing), `application`, plus custom subclass fields | `@Budget` (`Tenant` scope), tenant-aware services |
 | `ExecutionContext` | Per workflow execution pass | `executionId`, `threadId`, `ownerId`, `tenant`, `signal` (`AbortSignal`), `workflow`, `application`, `handledError` (the failure the `.onError` side path took in), `step` (`nodeId`, `visitNumber`, `idempotencyKey`, `callId`, `itemIndex`, `copyNumber`), `onInterrupted(cleanup)` | `@Tool`, `@Action`, `@Router`, `@Arbiter`, `@Judge`, `@InputGuardrail`, `@OutputGuardrail`, `@Channel` |
 
@@ -103,13 +103,12 @@ export class CtxExecBudget implements BudgetHandler { maxSpend(): Usd { return u
 // @snippet
 -->
 ```ts title="src/support.application.ts" file=src/support.application.ts
-import { Application, EmptyEnvironment } from "@agboss/core";
+import { Application } from "@agboss/core";
 import { SupportTenantContext, SupportExecutionContext } from "./config/support-contexts.js";
 
 @Application({
   name: "support-application",
   version: "1.0.0",
-  environment: EmptyEnvironment,
   tenantContext: SupportTenantContext,
   executionContext: SupportExecutionContext,
   workflows: [SupportWorkflow],

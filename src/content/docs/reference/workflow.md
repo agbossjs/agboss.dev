@@ -327,7 +327,7 @@ export class ComplianceCheckWorkflow {}
 
 <!--
 ```ts file=src/offer.application.ts
-import { Application, Budget, BudgetPeriod, BudgetScope, EmptyEnvironment, type BudgetHandler } from "@agboss/core";
+import { Application, Budget, BudgetPeriod, BudgetScope, type BudgetHandler } from "@agboss/core";
 import { usd, type Usd } from "@agboss/core/units";
 import { OfferWorkflow } from "./workflows/offer-negotiation.workflow.js";
 
@@ -341,7 +341,6 @@ export class OwExecBudget implements BudgetHandler { maxSpend(): Usd { return us
 @Application({
   name: "offer-application",
   version: "1.0.0",
-  environment: EmptyEnvironment,
   workflows: [OfferWorkflow],
   budgets: [OwAppBudget, OwTenantBudget, OwExecBudget],
 })

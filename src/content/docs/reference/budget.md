@@ -12,7 +12,6 @@ import {
   Budget,
   BudgetPeriod,
   BudgetScope,
-  EmptyEnvironment,
   ExecutionContext,
   TenantContext,
   type BudgetHandler,
@@ -31,11 +30,8 @@ export class SupportTenantContext extends TenantContext {
   name: "application-daily-budget",
   scope: BudgetScope.Application,
   period: BudgetPeriod.Day,
-  deps: [EmptyEnvironment],
 })
 export class ApplicationDailyBudget implements BudgetHandler {
-  constructor(private readonly _env: EmptyEnvironment) {}
-
   maxSpend(): Usd {
     return usd(100);
   }
@@ -84,7 +80,7 @@ export class DeepResearchExecutionBudget implements BudgetHandler {
 ```
 
 ```ts title="src/support.application.ts" file=src/support.application.ts
-import { Application, EmptyEnvironment } from "@agboss/core";
+import { Application } from "@agboss/core";
 import {
   ApplicationDailyBudget,
   DeepResearchExecutionBudget,
@@ -97,7 +93,6 @@ import { DeepResearchWorkflow, SupportWorkflow } from "./workflows/support.workf
 @Application({
   name: "support-application",
   version: "1.0.0",
-  environment: EmptyEnvironment,
   tenantContext: SupportTenantContext,
   workflows: [SupportWorkflow, DeepResearchWorkflow],
   budgets: [
@@ -190,7 +185,7 @@ Every `@Budget` limits something in exactly one place: constants in the decorato
 | `maxSpend` | All scopes | `Usd \| EnvRef<Usd>` | One of three | A dollar cap, constant in the decorator. |
 | `maxTokens` | All scopes | `number \| EnvRef<number>` | One of three | A token cap, counted over every model call of the window. |
 | `description` | All scopes | `string` | No | Summary for `agboss describe`. |
-| `deps` | All scopes | `readonly Token[]` | No | Constructor dependencies (`AppEnvironment`, `TenantContext`, `ExecutionContext`, or `@Injectable` billing services) for a `maxSpend()` / `limit()` method. |
+| `deps` | All scopes | `readonly Token[]` | No | Constructor dependencies (a `defineEnv` dictionary, `TenantContext`, `ExecutionContext`, or `@Injectable` billing services) for a `maxSpend()` / `limit()` method. |
 
 ## What related entities work with `@Budget`?
 

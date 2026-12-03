@@ -1,13 +1,13 @@
 ---
 title: "@Application & Runtime"
-description: Assemble workflows, typed environments, model providers, budgets, PII policies, channels, health checks, and 4-stage storage scaling in a single @Application root.
+description: Assemble workflows, model providers, budgets, PII policies, channels, health checks, and 4-stage storage scaling in a single @Application root.
 ---
 
-Every AGBoss service has a single `@Application` assembly root that lists the workflows, typed environment contract, the explicit `@ModelProvider` classes (there are no built-in providers), mandatory `@Budget` ceilings (application, tenant, and execution scopes), `@PiiPolicy` rules, `@InputGuardrail` / `@OutputGuardrail` policies, `observers`, `@HealthCheck` probes, and the `storage` that says where the rows go (`@DatabaseStorage`). Both `createApp(Application, options)` and `testWith(Application)` boot this container, validating every contract at startup before any workflow executes.
+An `@Application` is the single assembly root of an AGBoss service: it lists the workflows, the model providers, the mandatory `@Budget` ceilings, the policies, probes and `storage`, and `createApp(Application, options)` / `testWith(Application)` boot it, validating every contract at startup before any workflow executes. The application's own settings are one `defineEnv` dictionary next to it, not an option of `@Application`.
 
-## How to declare an `@Application` and its environment contract
+## How to declare an `@Application` and its environment
 
-An application's environment contract is a plain class declaring field types only (`environments/app.environment.ts` next to the application file — never place `secret()` or `env()` property initializers on the class itself, which triggers `[environment.contract-value]`). Each environment file (`dev.environment.ts`, `prod.environment.ts`, `test.environment.ts`) exports a typed `environment` object using `env()`, `env.optional()`, `env.integer()`, `env.flag()`, and `secret()`:
+The settings of the application are one `defineEnv` in a file next to the application (`src/audit/audit.env.ts`): the one reader of the process variables. It holds `env(...)` / `env.integer(...)` / `env.boolean(...)` / `secret(...)` references, never values. Components read it with `deps: [auditEnv]`, and a profile (`config/<name>.config.ts` next to the application file) sets the values per deployment with `configureEnv`. There are no environment files and no contract class.
 
 <!-- snippet-context
 import { Application, Budget, BudgetPeriod, BudgetScope, type BudgetHandler } from "@agboss/core";
@@ -28,12 +28,9 @@ export class AuditExecBudget implements BudgetHandler {
 // @snippet
 -->
 ```ts title="src/audit/audit.application.ts" file=src/audit/audit.application.ts
-import { AppEnvironment } from "./environments/app.environment.js";
-
 @Application({
   name: "audit-application",
   version: "1.0.0",
-  environment: AppEnvironment,
   workflows: [AuditWorkflow],
   budgets: [AuditAppBudget, AuditTenantBudget, AuditExecBudget],
   retention: { pauseRecords: hours(24) },
@@ -42,14 +39,14 @@ import { AppEnvironment } from "./environments/app.environment.js";
 export class AuditApplication {}
 ```
 
-```ts title="src/audit/environments/app.environment.ts" file=src/audit/environments/app.environment.ts
-import type { Secret } from "@agboss/core";
+```ts title="src/audit/audit.env.ts" file=src/audit/audit.env.ts
+import { defineEnv, env, secret } from "@agboss/core";
 
-export class AppEnvironment {
-  auditUrl!: string;
-  databaseUrl!: Secret;
-  openRouterApiKey?: Secret;
-}
+export const auditEnv = defineEnv({
+  auditUrl: env("AUDIT_URL", { default: "http://localhost:4010/audit" }),
+  retries: env.integer("AUDIT_RETRIES", { default: 3 }),
+  auditToken: secret.optional("AUDIT_TOKEN"),
+});
 ```
 
 ```ts title="src/audit/audit.workflow.ts" file=src/audit/audit.workflow.ts
@@ -80,35 +77,28 @@ export class AuditAppBudget implements BudgetHandler {
 }
 ```
 
-```ts title="src/audit/environments/prod.environment.ts" file=src/audit/environments/prod.environment.ts
-import { env, secret } from "@agboss/core";
-import type { AppEnvironment } from "./app.environment.js";
+A profile sets the values of a deployment. It overrides keys of the dictionary and never a secret, which always comes from its process variable:
 
-export const environment: AppEnvironment = {
-  auditUrl: env("AUDIT_URL"),
-  databaseUrl: secret("DATABASE_URL"),
-  openRouterApiKey: secret("OPENROUTER_API_KEY"),
-};
-```
+```ts title="src/audit/config/test.config.ts" file=src/audit/config/test.config.ts
+import { configureEnv, defineConfig } from "@agboss/core";
+import { auditEnv } from "../audit.env.js";
 
-```ts title="src/audit/environments/test.environment.ts" file=src/audit/environments/test.environment.ts
-import { secret } from "@agboss/core";
-import type { AppEnvironment } from "./app.environment.js";
-
-export const environment: AppEnvironment = {
-  auditUrl: "http://127.0.0.1:4010/audit",
-  databaseUrl: secret("DATABASE_URL"),
-};
+export default defineConfig({
+  env: configureEnv(auditEnv, { auditUrl: "http://127.0.0.1:4010/audit", retries: 0 }),
+});
 ```
 
 ```ts title="test/audit.application.test.ts" file=test/audit.application.test.ts
 import { expect } from "vitest";
-import { ExecutionStatus, HealthStatus } from "@agboss/core";
+import { configureEnv, ExecutionStatus, HealthStatus } from "@agboss/core";
 import { testWith } from "@agboss/core/testing";
 import { AuditApplication } from "../src/audit/audit.application.js";
+import { auditEnv } from "../src/audit/audit.env.js";
 import { AuditWorkflowFinish, AuditWorkflowStart } from "../src/audit/audit.workflow.js";
 
-const test = testWith(AuditApplication, { env: "test" });
+const test = testWith(AuditApplication, {
+  env: configureEnv(auditEnv, { auditUrl: "http://audit.test" }),
+});
 
 test("boots AuditApplication, executes AuditWorkflowStart, and checks probes", async ({
   app,
@@ -128,7 +118,6 @@ test("boots AuditApplication, executes AuditWorkflowStart, and checks probes", a
 | Option | Purpose |
 | :--- | :--- |
 | `workflows` | `@Workflow` classes exposed by the application. Calling `app.execute(StartClass, input)` runs the workflow owning that `@WorkflowStart`. |
-| `environment` | Environment contract class (or `EmptyEnvironment` when no environment variables are needed). `Secret` fields mask as `***` everywhere except `.reveal()`. |
 | `modelProvider` / `providers` | The `@ModelProvider` that serves every model naming none (`modelProvider`), and the infrastructure classes (`providers`): every `@ModelProvider`, custom `Logger` / `Clock` / `IdGenerator`. A model use whose cascade names no provider is `[model.missing-provider]`. |
 | `storage` | Where the rows go: a `@DatabaseStorage` class (its `driver`, `auditLogTtl`, `ledgerEntriesTtl`, `idempotencySecret`, `piiSecret`) or `{ database, cluster?, objects? }` with a `@ClusterStorage` and an `@ObjectStorage`. Unset: the in-memory database. A store class listed in `providers` beside it is `[storage.providers-conflict]`. |
 | `channels` / `channelSelectors` / `channelListeners` | The pause channels (`@Channel`), the selectors that pick a channel for a pause (`@ChannelSelector`) and the listeners told of every pause (`@ChannelListener`). |

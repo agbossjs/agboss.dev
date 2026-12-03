@@ -129,7 +129,6 @@ import {
   Budget,
   BudgetPeriod,
   BudgetScope,
-  EmptyEnvironment,
   Workflow,
   WorkflowFinish,
   WorkflowStart,
@@ -191,7 +190,6 @@ export class RefExecBudget implements BudgetHandler { maxSpend(): Usd { return u
 @Application({
   name: "refund-support-application",
   version: "1.0.0",
-  environment: EmptyEnvironment,
   workflows: [RefundSupportWorkflow],
   modelProvider: RefundModelProvider,
   providers: [RefundModelProvider],

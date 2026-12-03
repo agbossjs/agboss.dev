@@ -3,7 +3,7 @@ title: "@Application"
 description: Complete API reference for the @Application decorator in AGBoss — configuration options, createApp(), App runtime methods, contexts, and testWith().
 ---
 
-The `@Application` decorator defines the single assembly root (`*.application.ts`) of an AGBoss service. It wires your top-level `@Workflow` classes, typed `environment` contract, `@ModelProvider` gateways, mandatory `@Budget` caps, `@PiiPolicy` rules, `ExecutionObserver` hooks, and multi-instance storage repositories into one container verified at startup by `createApp(Application)` and in tests by `testWith(Application)`.
+The `@Application` decorator defines the single assembly root (`*.application.ts`) of an AGBoss service. It wires your top-level `@Workflow` classes, `@ModelProvider` gateways, mandatory `@Budget` caps, `@PiiPolicy` rules, `ExecutionObserver` hooks, and multi-instance storage repositories into one container verified at startup by `createApp(Application)` and in tests by `testWith(Application)`.
 
 ## Complete `@Application` example with all capabilities
 
@@ -16,11 +16,7 @@ import {
   ExecutionRunBudget,
   TenantMonthlyBudget,
 } from "./budgets/support.budgets.js";
-import {
-  AppEnvironment,
-  SupportExecutionContext,
-  SupportTenantContext,
-} from "./support.contracts.js";
+import { SupportExecutionContext, SupportTenantContext } from "./support.contracts.js";
 import { SupportDatabaseStorage } from "./support.storage.js";
 import {
   ContactPiiPolicy,
@@ -35,7 +31,6 @@ import {
   name: "support-application",
   version: "0.1.0",
   workflows: [SupportWorkflow],
-  environment: AppEnvironment,
   tenantContext: SupportTenantContext, // declared: the point calls of App need { tenantId }
   executionContext: SupportExecutionContext,
   storage: SupportDatabaseStorage, // where the rows go; unset: the in-memory database
@@ -67,15 +62,6 @@ import {
 export class SupportApplication {}
 
 export { SupportWorkflow };
-```
-
-```ts title="src/environments/prod.environment.ts" file=src/environments/prod.environment.ts
-import { env, secret } from "@agboss/core";
-import type { AppEnvironment } from "../support.contracts.js";
-
-export const environment: AppEnvironment = {
-  webhookBaseUrl: env.optional("WEBHOOK_BASE_URL"),
-};
 ```
 
 ```ts title="src/support.storage.ts" file=src/support.storage.ts
@@ -126,7 +112,7 @@ import { SupportApplication } from "./support.application.js";
 import { ChatWorkflowStart } from "./support.components.js";
 
 export async function runSupportServer() {
-  const app = await createApp(SupportApplication, { env: "prod", handleSignals: true });
+  const app = await createApp(SupportApplication, { profile: "prod", handleSignals: true });
 
   const result = await app.execute(
     ChatWorkflowStart,
@@ -188,11 +174,6 @@ test("boots the application container and executes ChatWorkflowStart", async ({ 
 ```ts file=src/support.contracts.ts
 import { ExecutionContext, TenantContext } from "@agboss/core";
 import { Text } from "@agboss/core/dto";
-
-// Pure contract class (no default values on fields — enforced by [environment.contract-value]):
-export class AppEnvironment {
-  webhookBaseUrl?: string;
-}
 
 // Context fields omit `prompt` (enforced by [context.prompt-unused]):
 export class SupportTenantContext extends TenantContext {
@@ -336,7 +317,6 @@ Every `@Application` class name ends with `Application` and its `name` option en
 | `name` | `string` | Yes | Unique kebab-case identifier ending with `-application` (e.g., `"job-scout-application"`). |
 | `version` | `string` | Yes | Semantic release version of the application (`"0.1.0"`), recorded in logs and traces. |
 | `workflows` | `readonly Class[]` | Yes | Top-level `@Workflow` classes registered in the application; child workflows are discovered automatically. |
-| `environment` | `Class` | Yes | Environment contract class (`AppEnvironment` or `EmptyEnvironment`) validated at startup. |
 | `modelProvider` | `Class` | No | The `@ModelProvider` that serves every model naming none; a workflow's and a component's own `modelProvider` win. A model use whose cascade names no provider is `[model.missing-provider]`. |
 | `providers` | `readonly Provider[]` | No | Infrastructure: every `@ModelProvider`, a custom `Logger` / `Clock` / `IdGenerator`, `provide(TOKEN, value)` values, shared `@Injectable` services. Never a store class beside `storage` (`[storage.providers-conflict]`). |
 | `storage` | `ApplicationStorage` | No | Where the rows go: a [`@DatabaseStorage`](/reference/database-storage/) class, or `{ database, cluster?, objects? }` with a `@ClusterStorage` and an `@ObjectStorage`. Unset: the in-memory database. |
@@ -358,15 +338,14 @@ Every `@Application` class name ends with `Application` and its `name` option en
 | `retention` | `RetentionOptions` | No | `pauseRecords` (how long resolved or cancelled pause records remain stored, `hours(24)` by default) and `executionRecords` (how long a root execution's history is kept; unset keeps nothing). The audit log and ledger entries are `@DatabaseStorage({ auditLogTtl, ledgerEntriesTtl })`. |
 | `isolatedWorker` | `{ entry }` | No | The module a `ChildPlacement.IsolatedWorker` child's forked process runs. |
 
-Gone from 0.1.0: `compaction` / `uncompactedTurns` (a workflow, an agent or a router names a [`@Memory`](/reference/memory/)), `piiKeyField` (the PII key is the storage's `piiSecret`), `maxMeshHops` and the `mesh` options object (the `@Mesh` component), `exposes` (`endpoints`), the flat `maxConcurrentSteps`, `compensationTimeout` and `shutdownTimeout`, `executionRecordRetention`, and every `Sqlite*` class in `providers`.
+Gone from 0.1.0: the `environment` option and `EmptyEnvironment` (the application's settings are a `defineEnv` dictionary a component takes with `deps`, values come from profiles), `compaction` / `uncompactedTurns` (a workflow, an agent or a router names a [`@Memory`](/reference/memory/)), `piiKeyField` (the PII key is the storage's `piiSecret`), `maxMeshHops` and the `mesh` options object (the `@Mesh` component), `exposes` (`endpoints`), the flat `maxConcurrentSteps`, `compensationTimeout` and `shutdownTimeout`, `executionRecordRetention`, and every `Sqlite*` class in `providers`.
 
 ## What related entities work with `@Application`?
 
 | Related Entity | Import Path | Purpose |
 | :--- | :--- | :--- |
-| `createApp(AppClass, options?)` | `"@agboss/core"` | Boots the container, runs `onInit()` and `onStart()` on all components, starts recovery sweeps, and returns the `App` handle. Options: `env`, `profile`, `processEnv`, `handleSignals` (listen for `SIGTERM` / `SIGINT`; off by default, the CLI passes `true`). |
+| `createApp(AppClass, options?)` | `"@agboss/core"` | Boots the container, runs `onInit()` and `onStart()` on all components, starts recovery sweeps, and returns the `App` handle. Options: `profile` (`"prod"`, `"prod,economy"` or a list, layered left to right), `processEnv`, `meterProvider`, `tracerProvider`, `handleSignals` (listen for `SIGTERM` / `SIGINT`; off by default, the CLI passes `true`). |
 | `App` (`execute`, `resume`, `cancel`, `stop`, `pause`, `unpause`, `extendPause`, `reassignPause`, `listPauses`, `getExecution`, `listExecutions`, `checkReadiness`, `checkLiveness`, `close`) | `"@agboss/core"` | Runtime handle used to start workflows, resume pauses, cancel (undo what it did), stop (keep what it did) or freeze runs, report pod health (`HealthStatus.Healthy` / `Degraded` / `Unhealthy`), and drain gracefully on shutdown. With a `tenantContext` its point calls take a required `{ tenantId }`. |
 | `ExecutionOutput` | `"@agboss/core"` | A union on `status`: `Finished` (`output`, `finish`), `Paused` (`pending`, `isExternallyPaused`), `Stopped` and `Cancelled` — a cancel is an outcome, not a thrown error. |
-| `EmptyEnvironment` | `"@agboss/core"` | Built-in empty contract class for applications that do not read environment variables. |
-| `env()`, `env.optional()`, `secret()`, `defineEnv()` | `"@agboss/core"` | Readers used in environment files and in storage, provider and endpoint decorators: references read once when the application starts, never at import. |
+| `env()`, `env.optional()`, `secret()`, `defineEnv()` | `"@agboss/core"` | References to process variables, read once when the application starts, never at import: `defineEnv({...})` in a `*.env.ts` file names the application's own settings (a component takes them with `deps: [theEnv]`), and `env(...)` / `secret(...)` stand in storage, provider and endpoint decorators. Values per deployment come from a profile (`src/config/<name>.config.ts`, `configureEnv`). |
 | `ApplicationContext`, `Clock`, `Logger` | `"@agboss/core"` | Built-in container singletons injectable into any service, action, tool, or observer via `deps`. |

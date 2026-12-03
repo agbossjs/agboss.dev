@@ -17,7 +17,6 @@ import {
   Budget,
   BudgetPeriod,
   BudgetScope,
-  EmptyEnvironment,
   type BudgetHandler,
 } from "@agboss/core";
 import { usd, type Usd } from "@agboss/core/units";
@@ -34,7 +33,6 @@ export class SupportExecBudget implements BudgetHandler { maxSpend(): Usd { retu
 @Application({
   name: "support-application",
   version: "1.0.0",
-  environment: EmptyEnvironment,
   workflows: [CompactingSupportWorkflow],
   budgets: [SupportAppBudget, SupportTenantBudget, SupportExecBudget],
 })

@@ -174,7 +174,7 @@ export class OfferDeliveryWorkflow {}
 
 <!--
 ```ts file=src/offer.application.ts
-import { Application, Budget, BudgetPeriod, BudgetScope, EmptyEnvironment, type BudgetHandler } from "@agboss/core";
+import { Application, Budget, BudgetPeriod, BudgetScope, type BudgetHandler } from "@agboss/core";
 import { usd, type Usd } from "@agboss/core/units";
 import { OfferDeliveryWorkflow } from "./workflows/offer-delivery.workflow.js";
 
@@ -188,7 +188,6 @@ export class ActExecBudget implements BudgetHandler { maxSpend(): Usd { return u
 @Application({
   name: "offer-delivery-application",
   version: "1.0.0",
-  environment: EmptyEnvironment,
   workflows: [OfferDeliveryWorkflow],
   budgets: [ActAppBudget, ActTenantBudget, ActExecBudget],
 })

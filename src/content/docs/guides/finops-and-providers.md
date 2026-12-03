@@ -59,12 +59,6 @@ import { minutes, seconds } from "@agboss/core/units";
 export class OpenRouterModelProvider {}
 ```
 
-```ts title="src/environments/app.environment.ts" file=src/environments/app.environment.ts
-export class AppEnvironment {} // the keys are secret(…) references in the drivers; nothing is read from here
-
-export const environment: AppEnvironment = {};
-```
-
 ```ts title="test/openrouter.model-provider.test.ts" file=test/openrouter.model-provider.test.ts
 import { expect, it } from "vitest";
 import { OpenRouterModelProvider } from "../src/model-providers/openrouter.model-provider.js";
@@ -184,14 +178,12 @@ export class SupportWorkflow {}
 -->
 ```ts title="src/support.application.ts" file=src/support.application.ts
 import { Application } from "@agboss/core";
-import { AppEnvironment } from "./environments/app.environment.js";
 import { AppDailyBudget, ExecutionBudget, TenantDailyBudget } from "./budgets/support.budgets.js";
 import { SupportDatabaseStorage } from "./support.database-storage.js";
 
 @Application({
   name: "support-application",
   version: "1.0.0",
-  environment: AppEnvironment,
   workflows: [SupportWorkflow],
   storage: SupportDatabaseStorage, // the cost ledger lives in the database storage; unset: in memory
   budgets: [AppDailyBudget, TenantDailyBudget, ExecutionBudget],

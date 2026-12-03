@@ -69,7 +69,6 @@ import {
   Budget,
   BudgetPeriod,
   BudgetScope,
-  EmptyEnvironment,
   Workflow,
   WorkflowFinish,
   onStart,
@@ -126,7 +125,6 @@ export class JsExecBudget implements BudgetHandler { maxSpend(): Usd { return us
 @Application({
   name: "job-scout-application",
   version: "1.0.0",
-  environment: EmptyEnvironment,
   workflows: [JobScoutWorkflow],
   modelProvider: JobScoutModelProvider,
   providers: [JobScoutModelProvider],

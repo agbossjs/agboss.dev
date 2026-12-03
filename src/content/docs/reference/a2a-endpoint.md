@@ -191,7 +191,7 @@ export class OpenRouterModelProvider {}
 -->
 
 ```ts file=src/support.application.ts
-import { Application, EmptyEnvironment } from "@agboss/core";
+import { Application } from "@agboss/core";
 import { SupportA2AEndpoint } from "./support/a2a/support.a2a-endpoint.js";
 import { SupportHttpAuthenticator } from "./support/a2a/support.http-authenticator.js";
 import { ApplicationDailyBudget } from "./support/budgets/application-daily.budget.js";
@@ -204,7 +204,6 @@ import { SupportWorkflow } from "./support/workflows/support/support.workflow.js
 @Application({
   name: "support-application",
   version: "1.0.0",
-  environment: EmptyEnvironment,
   workflows: [SupportWorkflow],
   modelProvider: OpenRouterModelProvider,
   providers: [OpenRouterModelProvider, ApiKeyDirectory],
@@ -226,7 +225,7 @@ import { SupportHttpAuthenticator } from "./src/support/a2a/support.http-authent
 import { createServer } from "node:http";
 import { a2aHttpListener } from "@agboss/core/a2a";
 
-const app = await createApp(SupportApplication, { env: "prod" });
+const app = await createApp(SupportApplication, { profile: "prod" });
 createServer(
   a2aHttpListener(app, {
     endpoint: SupportA2AEndpoint, // listed in @Application({ endpoints })

@@ -174,7 +174,7 @@ import { createServer } from "node:http";
 import { createApp } from "@agboss/core";
 import { a2aHttpListener } from "@agboss/core/a2a";
 
-const app = await createApp(SupportApplication, { env: "prod" });
+const app = await createApp(SupportApplication, { profile: "prod" });
 
 createServer(
   a2aHttpListener(app, {

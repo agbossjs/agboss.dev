@@ -16,7 +16,7 @@ AGBoss solves this in a **tool-agnostic, cross-agent way** by bundling an author
 Every rule in `AGENTS.md` and the 13 skill reference modules maps directly to a compile-time check in `agboss check` and a deterministic offline test in `@agboss/core/testing`. When your coding agent scaffolds or edits a workflow, it validates the graph and runs a deterministic Vitest test in milliseconds:
 
 <!-- snippet-context
-import { Budget, BudgetPeriod, BudgetScope, EmptyEnvironment, type BudgetHandler } from "@agboss/core";
+import { Budget, BudgetPeriod, BudgetScope, type BudgetHandler } from "@agboss/core";
 import { usd, type Usd } from "@agboss/core/units";
 @Budget({ name: "triage-app-budget", scope: BudgetScope.Application, period: BudgetPeriod.Day })
 export class TriageAppBudget implements BudgetHandler { maxSpend(): Usd { return usd(50); } }
@@ -146,7 +146,6 @@ export class TicketTriageWorkflow {}
 @Application({
   name: "ticket-triage-application",
   version: "1.0.0",
-  environment: EmptyEnvironment,
   workflows: [TicketTriageWorkflow],
   modelProvider: TriageModelProvider,
   providers: [TriageModelProvider],
@@ -282,14 +281,14 @@ For environments that prefer not to write synced skill files into the workspace,
 | `SKILL.md` | Starting any task in an AGBoss repository | 10 core invariants, CLI workflow (`generate -> check -> describe -> test`), ban on `as any` / `new Dto()` / component state, 1-call-per-line rule |
 | `01-composition-and-architecture.md` | Designing workflows, splitting graphs, or authoring DTOs | `@Agent` vs `@Action` vs `@Tool`, `DecidedBy.Code` vs `DecidedBy.Model`, `@Text`/`@Integer`/`@Bool`/`@OneOf`/`@List`/`@Nested`, narrow DTOs vs God DTOs |
 | `02-flow-dsl-all-combinations.md` | Writing or editing `*.workflow.ts` flow paths & error handlers | `onStart()`, `.onRoute()`, `.toOneOf()`, `historyOf()`, `.inParallel()`, `.forEachItem()`, `.joinQuorum()`, `toWorkflow(() => Self)`, `.onError()` hierarchy |
-| `03-components-di-and-lifecycle.md` | Implementing components, DI services, lifecycle hooks, or `AppEnvironment` | `@Application`, class-inheritance DI, `OnInit -> OnStart -> OnStop -> OnDestroy`, `ExecutionContext`, `SpendRecorder`, `JudgeModel`, `@ToolInterceptor`, `@Memory`, `secret()`, `env()`, `seconds()`, `usd()` |
+| `03-components-di-and-lifecycle.md` | Implementing components, DI services, lifecycle hooks, or the application's `defineEnv` settings | `@Application`, class-inheritance DI, `OnInit -> OnStart -> OnStop -> OnDestroy`, `ExecutionContext`, `SpendRecorder`, `JudgeModel`, `@ToolInterceptor`, `@Memory`, `defineEnv`, `secret()`, `env()`, `seconds()`, `usd()` |
 | `04-mcp-and-a2a.md` | Integrating external MCP servers, A2A remote agents, or Agent Mesh | `@McpServer`, `@McpEndpoint`, `connectMcp`, `@A2AAgent`, `@A2AEndpoint`, `a2aHttpListener` (`authenticator`), `MeshEnvelope` (the `https://agboss.dev/a2a/mesh/v1` extension), `$ agboss check --federation` |
 | `05-channels-and-human-in-the-loop.md` | Adding human approvals, pauses, or webhook resume endpoints | `@ToolApproval`, `@ExternalTask`, `@ChannelInterpreter`, `@Channel`, `ChannelOutcome.awaitReply()`, `onPauseClosed()`, `result.pending`, `app.resume({ pauseId, reply })` |
 | `06-finops-providers-and-queues.md` | Configuring budgets, model providers, rate limits, or circuit breakers | `@Budget` (`Application`, `Tenant`, `Execution`), `@ModelProvider` (`OpenRouterProvider`, `ModelProviderHandler`), `PromptCaching`, `QueueBalancingStrategy.TenantRoundRobin`, shared 429 cooldowns |
 | `07-guardrails-pii-and-security.md` | Implementing input/output guardrails (model or code) or PII masking | `@InputGuardrail`, `@OutputGuardrail`, `GuardrailHandler`, `GuardrailDecision`, `@PiiPolicy`, deterministic HMAC `PiiAction.tokenize()` |
 | `08-observability-and-tracing.md` | Writing `@Observer` hooks, inspecting `result.record`, or Langfuse | `@Observer` with a method per hook (`onExecutionEnd`, `onSpend`, `onValuesOutdated`, `onQuorumDecided`), `result.record.pauses`, `scripts/langfuse.sh` |
-| `09-persistence-k8s-and-deploy.md` | Configuring SQLite/Postgres stores, leases, or Kubernetes probes | 7 repository contracts, `Sqlite*` WAL providers, 30s execution leases, `SIGTERM` drain, `@HealthCheck`, `checkLiveness()`, `checkReadiness()`, `configHash` rollouts |
-| `10-testing-vcr-and-evals.md` | Writing unit tests, trajectory assertions, `@EvalSuite`, or golden evals | `testWith(App, { instances: 2, concurrency: TestConcurrency.inOrder([...]) })`, `toHaveCalledTools`, `toHaveToolCallMatching`, `VirtualClock`, all 10 unit runners (`testUnit` .. `testUnit`), `@EvalSuite` (`pass@k` / `pass^k`, Cohen's $\kappa$) |
+| `09-persistence-k8s-and-deploy.md` | Configuring SQLite/Postgres stores, leases, or Kubernetes probes | `@DatabaseStorage` / `@ClusterStorage` / `@ObjectStorage` and their drivers (`SqliteDriver`, `PostgresDriver`, `MongoDriver`, `RedisDriver`), 30s execution leases, `SIGTERM` drain, `@HealthCheck`, `checkLiveness()`, `checkReadiness()`, `configHash` rollouts |
+| `10-testing-vcr-and-evals.md` | Writing unit tests, trajectory assertions, `@EvalSuite`, or golden evals | `testWith(App, { instances: 2, concurrency: TestConcurrency.inOrder([...]) })`, `toHaveCalledTools`, `toHaveToolCallMatching`, `VirtualClock`, `testUnit` (one runner for every unit kind), `@EvalSuite` (`pass@k` / `pass^k`, Cohen's $\kappa$) |
 | `11-cli-studio-and-error-catalog.md` | Running CLI commands or fixing `[rule.code]` compiler diagnostics | Complete catalog of `[flow.*]`, `[graph.*]`, `[input.*]`, `[router.*]`, `[di.*]`, `[environment.*]`, `[prompt.*]`, and `[judge.*]` diagnostics with before/after fixes |
 | `12-end-to-end-recipes.md` | Scaffolding a complete multi-file feature from scratch | 4 complete multi-file blueprints: review loops with `{ about }`, parallel quorums with `@Channel`, MCP + A2A agents, and multi-tenant Kubernetes apps |
 | `13-migrating-from-langgraph.md` | Migrating an existing raw LangGraph (`StateGraph` / `Annotation.Root`) codebase to AGBoss | 3-step migration playbook: decomposing `StateAnnotation` into a read/write matrix and narrow `@Dto` classes, 1-to-1 primitive translation table, and uncovering latent LangGraph bugs via `npx agboss check` |
@@ -308,8 +307,8 @@ When an engineer or coding agent migrates an existing raw LangGraph (`StateGraph
 | :--- | :--- |
 | `new StateGraph(StateAnnotation).addNode("x", fn)` | [`@Agent`](/reference/agent/) (LLM turn) or [`@Action`](/reference/action/) (deterministic TypeScript with `compensateWith`) |
 | `addConditionalEdges("x", routerFn, map)` | [`@Router`](/reference/router/) (`DecidedBy.Code` or `DecidedBy.Model`) + `.onRoute(...)` or `.toOneOf([...])` |
-| `new Send("worker", item)` map-reduce | `.toParallelAgents()` or `.toParallelWorkflows()` with `maxItems`, `maxConcurrency`, and `.join()` / `.joinQuorum()` |
-| `interrupt(payload)` + `Command({ resume })` | [`@ChannelRole`](/reference/channel/) + `ChannelOutcome.awaitReply()` + two-phase `app.resume({ pauseId, decision })` |
+| `new Send("worker", item)` map-reduce | `.inParallel([...])` (fixed fan-out) or `.forEachItem(...)` (one branch per list item) with `maxItems`, `maxConcurrency`, and `.join()` / `.joinQuorum()` |
+| `interrupt(payload)` + `Command({ resume })` | [`@ToolApproval` / `@ExternalTask`](/reference/channel/) + a `@Channel` returning `ChannelOutcome.awaitReply()` + two-phase `app.resume({ pauseId, decision })` |
 | `PostgresSaver` / `SqliteSaver` checkpointer | [`@DatabaseStorage`](/guides/persistence-and-recovery/) (checkpoints, leases and the other stores come from its driver) |
 
 3. **Step 3 — Expose hidden bugs in the legacy graph with `npx agboss check`:**
