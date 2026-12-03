@@ -1,81 +1,71 @@
 ---
 title: Environments, Secrets & Units
-description: Configure 12-factor typed environments with AppEnvironment, secret(), env(), env.optional(), and explicit unit types (usd, seconds, minutes, hours).
+description: Configure an application's settings with defineEnv, env(), secret(), per-profile values via configureEnv, and explicit unit types (usd, seconds, minutes, hours).
 ---
 
-AGBoss enforces strict 12-factor dev/prod parity: workflows and components never read `process.env` directly. Instead, each `@Application` declares a single environment contract class (`environments/app.environment.ts`), and each deployment target (`prod.environment.ts`, `dev.environment.ts`, `test.environment.ts`) provides an object matching that contract.
+An application's settings are one `defineEnv` dictionary in a `*.env.ts` file next to the application: `env(...)` and `secret(...)` references to process variables, read once when the application starts. The values of a deployment are a profile that overrides them with `configureEnv`; there is no environment contract class and no per-environment file.
 
-## How to declare `AppEnvironment`, `secret()`, and `env()`
+Workflows and components never read `process.env` (the `agboss/no-process-env` lint rule rejects it); they take the resolved values as a dependency.
 
-At `createApp(Application, { environment })` startup, AGBoss validates every required environment variable and secret before initializing services or running workflows, throwing `EnvironmentError` immediately if any variable is missing or invalid:
+## Declare the variables with `defineEnv`
 
-```ts title="src/environments/app.environment.ts" file=src/environments/app.environment.ts
-import type { Secret } from "@agboss/core";
-import type { Milliseconds, Usd } from "@agboss/core/units";
+`defineEnv` declares typed references to the process's variables in one frozen dictionary. A reference is a name, a parser and an optional default, not a value. A missing or unparsable variable fails the start with `ConfigError.Environment`, every problem at once, naming the variable and the key and never a value. The readers are `env` (text, same as `env.text`), `env.integer`, `env.number`, `env.boolean`, `env.duration` (`30d`, `24h`), `env.ttl` (`forever`), `env.bytes` (`64kb`, `10mb`) and `env.usd`, each with `{ default }` and `.optional("VAR")` (unset is `undefined`), plus `secret` and `secret.optional`.
 
-export class AppEnvironment {
-  openRouterApiKey!: Secret;
-  piiPseudonymKey!: Secret;
-  sqlitePath!: string;
-  webhookBaseUrl?: string;
-  requestTimeout!: Milliseconds;
-  dailyTenantCap!: Usd;
-}
-```
+```ts title="src/app.env.ts" file=src/app.env.ts
+import { defineEnv, env, secret } from "@agboss/core";
 
-```ts title="src/environments/prod.environment.ts" file=src/environments/prod.environment.ts
-import { env, secret } from "@agboss/core";
-import { seconds, usd } from "@agboss/core/units";
-import type { AppEnvironment } from "./app.environment.js";
-
-export const environment: AppEnvironment = {
-  openRouterApiKey: secret("OPENROUTER_API_KEY"),
-  piiPseudonymKey: secret("PII_PSEUDONYM_KEY"),
-  sqlitePath: env("AGBOSS_SQLITE_PATH", {
-    default: "/var/lib/agboss/state.sqlite",
-  }),
-  webhookBaseUrl: env.optional("WEBHOOK_BASE_URL"),
-  requestTimeout: seconds(30),
-  dailyTenantCap: usd(50),
-};
-```
-
-```ts title="src/environments/test.environment.ts" file=src/environments/test.environment.ts
-import { secret } from "@agboss/core";
-import { seconds, usd } from "@agboss/core/units";
-import type { AppEnvironment } from "./app.environment.js";
-
-export const environment: AppEnvironment = {
-  openRouterApiKey: secret("OPENROUTER_API_KEY"),
-  piiPseudonymKey: secret("PII_PSEUDONYM_KEY"),
-  sqlitePath: ":memory:",
-  requestTimeout: seconds(5),
-  dailyTenantCap: usd(1),
-};
-```
-
-```ts title="test/environments.test.ts" file=test/environments.test.ts
-import { expect, it } from "vitest";
-import { hours, minutes, seconds, usd } from "@agboss/core/units";
-import { environment as testEnv } from "../src/environments/test.environment.js";
-
-it("validates explicit unit factories and masks Secret instances in string serialization", () => {
-  expect(testEnv.sqlitePath).toBe(":memory:");
-  expect(testEnv.requestTimeout).toBe(seconds(5));
-  expect(testEnv.dailyTenantCap).toBe(usd(1));
-  expect(minutes(1)).toBe(seconds(60));
-  expect(hours(1)).toBe(minutes(60));
+export const appEnv = defineEnv({
+  port: env.integer("PORT", { default: 8080 }),
+  debug: env.boolean("DEBUG", { default: false }),
+  apiKey: secret("SUPPORT_API_KEY"),
+  webhookUrl: env.optional("WEBHOOK_URL"),
 });
 ```
 
-> **Compiler diagnostic `[environment.contract-value]`:** `AppEnvironment` is a pure TypeScript contract class (`field!: Type`). Never assign default values or field initializers on `AppEnvironment` itself (`sqlitePath = ":memory:"` fails with `[environment.contract-value]`) — all concrete values and `env(..., { default })` calls belong in `environments/<name>.environment.ts`.
+A reference can stand directly in a decorator option (a storage driver's `path`, a provider's `baseUrl`). The dictionary is also a dependency token: `deps: [appEnv]` injects `InferEnv<typeof appEnv>`, resolved once per container.
 
-| Helper | Import | Behavior |
-| :--- | :--- | :--- |
-| `secret("ENV_VAR")` | `"@agboss/core"` | Reads a required secret into a `Secret` instance that prints as `"***"` in `String()`, `JSON.stringify()`, `util.inspect`, and logs; call `.reveal()` only when passing to a wire client. |
-| `env("ENV_VAR", { default? })` | `"@agboss/core"` | Reads a required string variable (or falls back to `default` when unset). |
-| `env.optional("ENV_VAR")` | `"@agboss/core"` | Returns `string \| undefined` without failing startup when the variable is unset. |
-| `EmptyEnvironment` | `"@agboss/core"` | Built-in empty contract class for applications that do not require environment variables. |
+```ts title="src/services/support-config.service.ts" file=src/services/support-config.service.ts
+import { Injectable, type InferEnv } from "@agboss/core";
+import { appEnv } from "../app.env.js";
+
+@Injectable({ deps: [appEnv] })
+export class SupportConfigService {
+  constructor(private readonly settings: InferEnv<typeof appEnv>) {}
+
+  listenPort(): number {
+    return this.settings.port;
+  }
+}
+```
+
+## Secrets
+
+`secret("VAR")` resolves to a `Secret` that prints as `***` in `String()`, `JSON.stringify()`, `util.inspect`, logs and traces; call `.reveal()` only to hand the value to a wire client. A secret has no default and no literal, and it comes only from its process variable: a profile that sets one is refused. Model provider keys and storage driver connections are references of the driver (`secret("OPENROUTER_API_KEY")`), read when the application starts, not keys of your `defineEnv`.
+
+## Profiles: values per deployment
+
+A profile is a file `src/config/<name>.config.ts` next to the application file; `configureEnv(appEnv, overrides)` sets keys of the dictionary, and a key it leaves out is read from the process.
+
+<!-- snippet-context
+import { defineEnv, env } from "@agboss/core";
+const appEnv = defineEnv({
+  port: env.integer("PORT", { default: 8080 }),
+  debug: env.boolean("DEBUG", { default: false }),
+});
+// @snippet
+-->
+
+```ts
+import { configureEnv, defineConfig } from "@agboss/core";
+
+export default defineConfig({
+  env: configureEnv(appEnv, { port: 3000, debug: true }),
+});
+```
+
+- `createApp(App, { profile: "prod" })` selects a profile (`"prod,economy"` or a list layers left to right; the default is `dev`), and `processEnv` supplies the variable map. `createApp` has no `env` option. The CLI takes `--profile`.
+- `testWith(App)` runs on the `test` profile, so a test never reaches dev's addresses. `testWith(App, { env: configureEnv(appEnv, { port: 0 }) })` overrides a few values for one test; the `env` option takes only `configureEnv(...)` overrides, one or a list.
+- `agboss check` needs no variable and no secret, and lists the process variables the application needs by name; `--strict` fails on a required one that is unset.
 
 ## Why AGBoss requires explicit unit factories (`@agboss/core/units`)
 
