@@ -78,7 +78,7 @@ npx agboss g tool refund-tool --workflow support-desk-workflow --agent billing-a
 npx agboss g openapi pets --url ./pets.yaml --workflow support-desk-workflow --agent billing-agent
 ```
 
-## Verify your installation
+## How do I verify my installation?
 
 Run `agboss check` to generate `.agboss/types.d.ts`, sync the 13 reference modules in `.claude/skills/agboss/`, and statically verify every flow path, DTO handoff, `defineEnv` variable, and prompt file offline without making any LLM calls:
 

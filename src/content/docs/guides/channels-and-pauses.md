@@ -7,7 +7,7 @@ Production workflows often start from incoming HTTP webhooks (Stripe events, Git
 
 ---
 
-## Complete example: `@ToolApproval`, `@Channel`, `@ChannelInterpreter`, HTTP webhooks & test
+## How do I pause for human approval? Complete example: `@ToolApproval`, `@Channel`, `@ChannelInterpreter`, HTTP webhooks & test
 
 ```ts title="src/refunds.ts" file=src/refunds.ts
 import {

@@ -16,7 +16,7 @@ Building an AGBoss application takes four small building blocks: `@WorkflowStart
 | **3. At 30 Minutes** | `30 min` | Understand **Path Scope** (`Tracked<Dto, Producer>`) and trigger intentional build-time graph failures (`[input.missing-on-path]`, `[input.outdated-on-path]`, `[flow.uncompensated-action]`) in [`02-path-scope-proof`](https://github.com/agbossjs/agboss-examples/tree/main/02-path-scope-proof). |
 | **4. Advanced Guides** | `30+ min` | Scale to LIFO sagas ([`04-travel-booking-saga`](https://github.com/agbossjs/agboss-examples/tree/main/04-travel-booking-saga)), distributed `ChildPlacement.AnyWorker` work-stealing ([`05-cluster-work-stealing`](https://github.com/agbossjs/agboss-examples/tree/main/05-cluster-work-stealing)), multi-run `@EvalSuite` ([`03-support-refund-desk`](https://github.com/agbossjs/agboss-examples/tree/main/03-support-refund-desk)), and A2A + MCP federation ([`06-enterprise-agent-mesh`](https://github.com/agbossjs/agboss-examples/tree/main/06-enterprise-agent-mesh)). |
 
-## 5 Minutes: Install, check, and run
+## How do I install, check, and run my first harness? (5 minutes)
 
 ### Option 1 — Create a new project from scratch
 
@@ -39,7 +39,7 @@ npx agboss check
 - **`@agboss/core` (`dependencies`)** is the lightweight production runtime (decorators, graph engine, DI, repository contracts, subpaths `@agboss/core/dto`, `@agboss/core/testing`, `@agboss/core/eval`, `@agboss/core/eslint`, and bundled AI skills) deployed in Docker / Kubernetes.
 - **`@agboss/cli` (`devDependencies`)** is the static compiler (`agboss check`), generator (`agboss generate`), dev watcher (`agboss dev`), Studio bridge (`agboss studio`), and local UI toolkit (`agboss eval ui`, `agboss hub ui`) kept out of production images.
 
-## 15 Minutes: Dependency injection, typed DTOs, and workflow composition
+## How do I add dependency injection, typed DTOs, and workflow composition? (15 minutes)
 
 The example below defines a customer support workflow and its enclosing `@Application`, then executes a turn via `app.execute`. There is no built-in model provider: the application names the `@ModelProvider` that serves its models (here OpenRouter through its driver), and the key is a `secret(…)` reference read once at start.
 
@@ -169,7 +169,7 @@ test("executes SupportWorkflow deterministically without an API key", async ({ a
 });
 ```
 
-## 30 Minutes: Path Scope and intentional graph failures
+## How does Path Scope catch a broken graph? (30 minutes)
 
 Once your workflow and application are defined, use the `agboss` CLI to validate the graph, inspect resolved providers and budgets, or test how `agboss check` catches structural graph bugs before runtime:
 
@@ -182,7 +182,7 @@ Once your workflow and application are defined, use the `agboss` CLI to validate
    - `[flow.uncompensated-action]` — an error path exits a workflow after a side-effecting `@Action({ compensateWith })` without running its compensation handler.
 4. **Run interactively in the terminal:** Run `npx agboss chat --application src/support.workflow.ts` to chat with the workflow and inspect per-turn spend.
 
-## Next Steps & Advanced Guides
+## Where do I go next?
 
 - **Core Concepts:** [`@Application` & Lifecycle](/concepts/application/), [Component Decorators](/concepts/decorators/), [Workflow HDSL (`HarnessDSL`)](/concepts/workflow/), and [Path Scope & Provenance](/concepts/path-scope/).
 - **Production Operations:** [Transactional Sagas & Rollback](/guides/error-handling-and-rollback/), [Channels, Pauses & Webhooks](/guides/channels-and-pauses/), [Multi-Instance, Leases & SQLite](/guides/persistence-and-recovery/), [Evals, `pass^k` & Calibration](/guides/evaluation-and-profiles/), and [MCP, RAG & A2A Protocols](/guides/mcp-rag-and-a2a/).

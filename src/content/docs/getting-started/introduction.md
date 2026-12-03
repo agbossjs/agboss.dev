@@ -1,40 +1,55 @@
 ---
 title: Introduction
-description: "Spring-style architecture for LangGraph AI agents — build reliable, testable AI agents in TypeScript with dependency injection, static workflow validation, and deterministic testing."
+description: "AGBoss is HarnessDSL: a typed language for agent harnesses, embedded in TypeScript and compiled to LangGraph. Its compiler rejects a harness that would break in production before any model is called; its runtime keeps its guarantees when things fail."
 ---
 
-**AGBoss** — short for **A**gent **G**raph **B**uilder **O**pen **S**ource **S**ystem — is an open-source, Spring-style TypeScript framework for building reliable, testable AI agents and multi-agent workflows on top of [LangGraph](https://www.langchain.com/langgraph).
+**AGBoss** is **HarnessDSL**: a typed language for agent harnesses, embedded in TypeScript and compiled to [LangGraph](https://www.langchain.com/langgraph). Verified before they run. Correct when things go wrong. Built to evolve for years.
 
-While LangGraph provides the underlying graph execution runtime and checkpointing engine, AGBoss provides the application architecture layer: declarative component decorators (`@Application`, `@Workflow`, `@Agent`, `@Router`, `@Arbiter`, `@Action`, `@Tool`), constructor dependency injection (`@Injectable`), explicit `@Dto` data contracts, a declarative workflow DSL (**HarnessDSL**), a build-time workflow verifier (`agboss check`), and a deterministic offline testing harness (`@agboss/core/testing`).
+A harness is everything around the model: the agents, routers, actions and tools, the paths between them, the budgets, the human approvals and the rollback when a step fails. In AGBoss you write it as typed decorator classes and flow paths. The compiler, `agboss check`, rejects a harness that would break in production before any model is called. The runtime keeps its guarantees under failure, and tests that break it on purpose prove them.
 
-It is published on npm as two complementary Apache-2.0 packages:
-- **[`@agboss/core`](https://www.npmjs.com/package/@agboss/core)** (`dependencies`) — the production runtime, decorators, DI container, storage repositories, testing/evaluation subpaths, and bundled AI coding skills.
-- **[`@agboss/cli`](https://www.npmjs.com/package/@agboss/cli)** (`devDependencies`) — the project scaffolder (`agboss create`), code generator (`agboss generate`), static workflow compiler (`agboss check`), and local developer/evaluation UIs.
+AGBoss 0.1.1 is published on npm as five Apache-2.0 packages:
 
-## Why build with AGBoss on LangGraph?
-
-As a multi-agent system grows beyond a small prototype—especially when maintained alongside AI coding assistants (Claude Code, Cursor, Codex, Windsurf, Copilot)—raw shared-state graphs (`Annotation.Root`) and untyped string edges become difficult to validate and test. AGBoss addresses this through [7 architectural principles](/concepts/architecture/):
-
-- **Computational Role Segregation:** Distinct decorators ([`@Agent`](/reference/agent/), [`@Router`](/reference/router/), [`@Arbiter`](/reference/arbiter/), [`@Action`](/reference/action/), [`@Tool`](/reference/tool/)) separate LLM reasoning, routing decisions, quorum consensus, and external side effects into focused component classes.
-- **Static Workflow Validation (`agboss check` & Path Scope):** The `@Workflow` `flow` array declares paths with one chained method call per line (`onStart(ChatWorkflowStart)` &rarr; `.toRouter(MainRouter)` &rarr; `.onRoute(...)`). `npx agboss check` runs static path-dominance analysis, generates `.agboss/types.d.ts` with narrowed `Tracked<Dto, Producer>` types, and rejects missing inputs (`[input.missing-on-path]`), stale loop data (`[input.outdated-on-path]`), or uncompensated actions (`[flow.uncompensated-action]`) before runtime.
-- **Constructor Dependency Injection & Single `@Application` Root:** Wire the application's settings (one `defineEnv` of `env()` / `secret()` references, values per profile via `configureEnv`), shared [`@ModelProvider`](/reference/model-provider/) pools, [`@Budget`](/reference/budget/) ceilings, [`@ToolApproval` and `@ExternalTask`](/reference/pause-target/) pauses, [`@HealthCheck`](/reference/health-check/) probes, and a [`@DatabaseStorage`](/reference/database-storage/) (in-memory by default, SQLite, Postgres, MongoDB) in one container—and swap implementations or test doubles cleanly in tests.
-- **Deterministic Offline Testing (`@agboss/core/testing`):** Boot the application container with `testWith(Application)`, control concurrent interleavings and virtual time (`VirtualClock`), and test any component in isolation offline without live LLM calls using one `testUnit` runner for every unit kind.
-- **Prompt Prefix Cache Invariance & Boundary PII:** Static system prompt verification (`[prompt.input-in-instructions]`) and deterministic HMAC pseudonymization ([`PiiAction.replaceWithToken()`](/reference/pii-policy/)) preserve LLM KV-cache prefixes across turns while restoring real values only inside authorized `@Tool` calls.
-- **Built-in AI Coding Skills & Progressive Crystallization:** Every scaffolded project includes `AGENTS.md` and offline-synced [`.claude/skills/agboss/`](/concepts/ai-coding-skills/) reference guides, plus `agboss describe --json` (`configHash`, `promptHash`, `schemaHash`) for [crystallizing](/concepts/progressive-crystallization/) settled LLM paths into deterministic TypeScript.
-
-## How AGBoss is organized
-
-| Layer | Public Entry | Key Primitives |
+| Package | Role | Where it goes |
 | :--- | :--- | :--- |
-| **Application & Flow** | `agboss` | `@Application`, `createApp`, `@Workflow`, `@WorkflowStart`, `@WorkflowFinish`, `onStart`, `onAgent`, `onRouter`, `onAction`, `onWorkflow`, `onExternalTask`, `toAgent`, `toWorkflow` |
-| **Components & DI** | `agboss` | `@Agent`, `@Action`, `@Router`, `@Arbiter`, `@Tool`, `@ToolInterceptor`, `@Judge`, `@InputGuardrail`, `@OutputGuardrail`, `@Memory`, `@Observer`, `@Injectable`, `ExecutionContext`, `ApplicationContext`, `Clock`, `Logger` |
-| **Data Contracts & Units** | `@agboss/core/dto`, `@agboss/core/units` | `@Text`, `@Integer`, `@Float`, `@Bool`, `@Enum`, `@IsoDate`, `@List`, `@Nested`, `oneOf`, `listOf`, `optional`, `historyOf`, `usd()`, `seconds()`, `minutes()`, `hours()` |
-| **Models & Integrations** | `@agboss/core/models`, `@agboss/core/mcp`, `@agboss/core/rag`, `@agboss/core/a2a` | `@ModelProvider` (with a driver), `RateLimitPolicy`, `PromptCaching`, `@McpServer`, `@McpEndpoint`, `@Rag`, `SqliteFtsRagSource`, `@A2AAgent`, `@A2AEndpoint` |
-| **Testing & Evaluation** | `@agboss/core/testing`, `@agboss/core/eval` | `testWith`, `TestConcurrency`, `VirtualClock`, `testUnit`, `@EvalSuite` |
+| [`@agboss/core`](https://www.npmjs.com/package/@agboss/core) | Runtime: decorators, flow engine, dependency injection, testing, budgets, PII policies | `dependencies` |
+| [`@agboss/cli`](https://www.npmjs.com/package/@agboss/cli) | Compiler (`agboss check`), project scaffolder (`agboss create`), code generator, dev tools | `devDependencies` |
+| [`@agboss/postgres`](https://www.npmjs.com/package/@agboss/postgres) | PostgreSQL stores shared by several instances | `dependencies` |
+| [`@agboss/mongodb`](https://www.npmjs.com/package/@agboss/mongodb) | MongoDB stores shared by several instances | `dependencies` |
+| [`@agboss/redis`](https://www.npmjs.com/package/@agboss/redis) | Redis stores for leases, the child work queue and rate limits | `dependencies` |
 
-## Where to go next
+The brand name expands to Agent Graph Builder Open Source System.
 
-1. [Install `@agboss/core` and `@agboss/cli` from npm](/getting-started/installation/) and follow the [Quick start](/getting-started/quick-start/) to scaffold, statically verify, and test your first workflow.
-2. Explore the 7 standalone, runnable applications in [`agbossjs/agboss-examples`](https://github.com/agbossjs/agboss-examples) (documented in the [Examples guide](/examples/verified-examples/)).
-3. Coming from 0.1.0? Read [What's new in 0.1.1](/upgrading-to-0-1-1/).
-4. Read the [7 Architectural Principles](/concepts/architecture/) and [AI Coding Skills (`AGENTS.md`)](/concepts/ai-coding-skills/).
+## What is AGBoss?
+
+AGBoss is a language embedded in TypeScript, not a separate syntax. A harness is a set of decorated classes (`@Agent`, `@Router`, `@Arbiter`, `@Action`, `@Tool`, `@Budget`, `@PiiPolicy`) assembled by one `@Application` through constructor dependency injection. Paths between them are written in the flow DSL, one chained call per line:
+
+```text
+onStart(ChatWorkflowStart)
+  .toRouter(MainRouter)
+  .onRoute(toAgent(SupportAgent).toFinish(ChatWorkflowFinish))
+```
+
+`agboss check` reads those paths and the DTO classes that cross them. It reports every violation at once, with a stable code, before any model call: an input no path provides (`[input.missing-on-path]`), a value read after it was renewed (`[input.outdated-on-path]`), a side-effecting action with no compensation (`[flow.uncompensated-action]`). It also writes `.agboss/types.d.ts`, so every path and `app.execute` are typed.
+
+At run time, declared compensation unwinds in LIFO order, budgets stop spend before a call, PII is masked at the model boundary, human approvals are two-phase pauses, and several instances share work through execution leases. [Guarantees](/guarantees/) lists each guarantee with its boundary and the check that proves it.
+
+## How is it different from LangGraph?
+
+LangGraph is the graph runtime and checkpointing engine. AGBoss compiles to it: every `@Workflow` becomes a LangGraph `StateGraph`, and each agent runs its tool loop as a subgraph, so you can open a workflow in LangGraph Studio.
+
+The difference is what is checked and who owns the guarantees. A raw LangGraph graph shares one mutable state object and connects nodes by string edges, so a missing input or a stale loop value fails at run time. In AGBoss, each node declares typed input and output DTOs, the compiler checks every path, and compensation, budgets, pauses and leases are declared on components and tested, not hand-built per graph. See [Path Scope](/concepts/path-scope/) and [Architecture](/concepts/architecture/).
+
+## What do I need to run it?
+
+- Node.js 22.16 or newer and TypeScript.
+- A model provider you declare yourself. AGBoss has no built-in provider and no default one: list a `@ModelProvider` (for example an OpenRouter or OpenAI-compatible driver) in `@Application({ providers })`. The API key is a `secret("...")` reference in the application's `defineEnv`, never a literal.
+- No database for a first run: with no `storage`, records live in memory. For several instances, add `@agboss/postgres` or `@agboss/mongodb`, and `@agboss/redis` for coordination.
+- No API key for tests: `testWith(Application)` from `@agboss/core/testing` runs the whole application offline with scripted models.
+
+## Where do I start?
+
+1. Scaffold a project: `npm exec --yes --package=@agboss/cli@0.1.1 -- agboss create my-app`, then `cd my-app && npm install`. The install runs `agboss check` and unpacks reference guides for your AI coding agent into `.claude/skills/agboss/`.
+2. Follow the [Quick start](/getting-started/quick-start/), or see [Installation](/getting-started/installation/) to add AGBoss to an existing project.
+3. Run the standalone applications in [`agbossjs/agboss-examples`](https://github.com/agbossjs/agboss-examples), described in the [Examples guide](/examples/verified-examples/).
+4. Coming from 0.1.0? Read [What's new in 0.1.1](/upgrading-to-0-1-1/). 0.1.1 is a hard break with no 0.1.0 compatibility.
+5. Read how to [test agents](/guides/testing-agents/) with `testWith` and `testUnit`, and the [Architecture](/concepts/architecture/) overview.

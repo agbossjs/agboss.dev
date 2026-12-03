@@ -19,7 +19,6 @@ const DEFAULT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
 const PUBLISHED_ONLY_PATTERNS = [
   "v0.1.1 (latest)",
-  "<strong>New in v0.1.1:</strong>",
   "**Current Release (`v0.1.1`):**",
   "What is in AGBoss `v0.1.1` (Latest Release)",
   "**`0.1.1` (Latest Published Release):**",
@@ -38,11 +37,6 @@ const PRE_RELEASE_ONLY_PATTERNS = [
 ];
 
 const DOC_EXPECTATIONS = [
-  {
-    file: "src/content/docs/index.mdx",
-    preReleaseRequired: ["Pre-Release v0.1.1-rc:", "v0.1.1-rc (pre-release)"],
-    publishedRequired: ["<strong>New in v0.1.1:</strong>", "v0.1.1 (latest)"],
-  },
   {
     file: "src/content/docs/getting-started/installation.md",
     preReleaseRequired: ["**Pre-Release Status (`v0.1.1-rc`):**"],

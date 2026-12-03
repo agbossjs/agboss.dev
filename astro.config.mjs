@@ -116,7 +116,7 @@ export default defineConfig({
 		starlight({
 			title: 'AGBoss',
 			description:
-				'Spring-style architecture for LangGraph AI agents. Build reliable, testable AI agents in TypeScript with dependency injection, static workflow validation, and deterministic testing.',
+				'AGBoss is HarnessDSL: a typed language for agent harnesses, embedded in TypeScript and compiled to LangGraph. Its compiler rejects a harness that would break in production before any model is called, and its runtime keeps its guarantees when things fail.',
 			logo: {
 				light: './src/assets/agboss-mark-light.svg',
 				dark: './src/assets/agboss-mark-dark.svg',
@@ -135,7 +135,7 @@ export default defineConfig({
 				{ tag: 'meta', attrs: { property: 'og:image', content: 'https://agboss.dev/og-image.png' } },
 				{ tag: 'meta', attrs: { property: 'og:image:width', content: '1200' } },
 				{ tag: 'meta', attrs: { property: 'og:image:height', content: '630' } },
-				{ tag: 'meta', attrs: { property: 'og:image:alt', content: 'AGBoss — TypeScript AI Agent Framework for LangGraph' } },
+				{ tag: 'meta', attrs: { property: 'og:image:alt', content: 'AGBoss — HarnessDSL, a typed language for agent harnesses' } },
 				{ tag: 'meta', attrs: { name: 'twitter:card', content: 'summary_large_image' } },
 				{ tag: 'meta', attrs: { name: 'twitter:image', content: 'https://agboss.dev/og-image.png' } },
 			],
@@ -147,6 +147,8 @@ export default defineConfig({
 					label: 'Getting Started',
 					items: [
 						{ label: "What's new in 0.1.1", slug: 'upgrading-to-0-1-1' },
+						{ label: 'Why a language', slug: 'vision' },
+						{ label: 'Guarantees', slug: 'guarantees' },
 						{ label: 'Introduction', slug: 'getting-started/introduction' },
 						{ label: 'Installation', slug: 'getting-started/installation' },
 						{ label: 'Quick start', slug: 'getting-started/quick-start' },
@@ -160,7 +162,6 @@ export default defineConfig({
 						{ label: 'AI Coding Skills (AGENTS.md)', slug: 'concepts/ai-coding-skills' },
 						{ label: 'Progressive Crystallization', slug: 'concepts/progressive-crystallization' },
 						{ label: 'Application & Lifecycle', slug: 'concepts/application' },
-						{ label: 'Digital & Physical Missions', slug: 'concepts/mission-orchestration' },
 						{ label: 'Decorators & Role Segregation', slug: 'concepts/decorators' },
 						{ label: 'Workflow HDSL & Topology', slug: 'concepts/workflow' },
 						{ label: 'Path Scope (SSA) & Provenance', slug: 'concepts/path-scope' },
@@ -280,16 +281,16 @@ export default defineConfig({
 				starlightLlmsTxt({
 					// llms.txt describes the current docs only: the archived 0.1.0 snapshot is not duplicated into it.
 					exclude: ['0.1.0', '0.1.0/**'],
-					projectName: 'AGBoss (Agent Graph Builder Open Source System)',
+					projectName: 'AGBoss (HarnessDSL)',
 					description:
-						'AGBoss (Agent Graph Builder Open Source System) is an open-source TypeScript framework with static verification (agboss check) for complex multi-agent workflows on top of LangGraph, combining dependency injection, typed DTO dataflow, and HarnessDSL (HDSL) — its declarative workflow grammar enforcing 7 distributed-systems architectural principles: (1) Computational Role Segregation (@Agent, @Router, @Arbiter, @Action), (2) Path-Scoped SSA Dataflow & Staleness Tracking (Tracked<Dto, Producer>, Metadata, historyOf), (3) Canonical Topology Isomorphism (in-degree = 1 inline vs >= 2 top-level path, depth <= 4), (4) Prompt Prefix Cache Invariance ([prompt.input-in-instructions], sorted schemas, deterministic HMAC tokenize()), (5) Transactional LIFO Sagas & Idempotent Execution (step.idempotencyKey, compensateWith / committedBy, [graph.limit-handler-uses-model]), (6) Zero-Leakage DI & Progressive Infrastructure Scaling (the in-memory database to a @DatabaseStorage on SQLite WAL, Postgres or MongoDB, 30s leases, ChildPlacement.AnyWorker work-stealing, health probes, and testUnit runners), and (7) Progressive Crystallization (agboss describe --json + trace join + agboss hub Crystallization Radar from DecidedBy.Model to DecidedBy.Code).',
+						'AGBoss is HarnessDSL: a typed language for agent harnesses, embedded in TypeScript and compiled to LangGraph. A harness is written as typed decorator components (agents, routers, actions, tools, budgets) and flow paths. The compiler, agboss check, rejects a harness that would break in production before any model is called, and the runtime keeps its guarantees under failure: saga compensation, budgets, PII masking, human pauses and multi-instance leases. Verified before they run. Correct when things go wrong. Built to evolve for years.',
 					details:
-						'AGBoss is designed for TypeScript engineers building multi-agent workflows with or without AI coding assistants. Instead of relying on an untyped mutable shared state object where missing branch inputs or stale loop outputs fail at runtime, AGBoss verifies workflow topology and Path Scope before runtime via `agboss check` (emitting `.agboss/types.d.ts`) and ships with auto-synced `AGENTS.md` + 13 skill reference modules (`references/01..13`) and `@agboss/core/eslint`. Workflows use one chained method call per line (`onStart(Start).toAgent(Agent).toFinish(Finish)`), DTOs are plain objects validated by field decorators (`@agboss/core/dto`), and durations/money/sizes use unit factories (`seconds()`, `minutes()`, `hours()`, `usd()`, `kilobytes()`).',
+						'Install with `npm exec --yes --package=@agboss/cli@0.1.1 -- agboss create my-app`. Five Apache-2.0 packages at 0.1.1: @agboss/core (runtime), @agboss/cli (compiler, generator, dev tools), and the stores @agboss/postgres, @agboss/mongodb and @agboss/redis for several instances. Workflows use one chained call per line (`onStart(Start).toAgent(Agent).toFinish(Finish)`), DTOs are validated field-decorated classes (`@agboss/core/dto`), settings come from `defineEnv`, and tests run offline with `testWith(App)` and `testUnit(Component)` from `@agboss/core/testing`.',
 					customSets: [
 						{
 							label: 'Core Concepts & HarnessDSL (HDSL)',
 							paths: ['getting-started/**', 'concepts/**'],
-							description: 'Application assembly, HarnessDSL (HDSL) Path Scope grammar, decorators, and dependency injection.',
+							description: 'What AGBoss is, installation, the application and workflow model, Path Scope, decorators and dependency injection.',
 						},
 						{
 							label: 'Production, FinOps, Security & Testing Guides',

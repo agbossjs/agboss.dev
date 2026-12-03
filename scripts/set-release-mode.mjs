@@ -43,21 +43,6 @@ const TRANSFORMS = [
     ].join("\n"),
   },
   {
-    file: "src/content/docs/index.mdx",
-    preRelease: [
-      "banner:",
-      "  content: '<strong>Pre-Release v0.1.1-rc:</strong> <a href=\"#executable-proof\">Executable Path Scope Proof</a> · <a href=\"/features/\">Interactive Feature Explorer</a> · <a href=\"/examples/verified-examples/\">7 Verified Examples</a> · <a href=\"/getting-started/quick-start/\">Quickstart →</a>'",
-      "hero:",
-      "  title: '<span class=\"hero-eyebrow\">Apache-2.0 · TypeScript · Built on LangGraph · v0.1.1-rc (pre-release)</span><span class=\"hero-headline\">Build complex AI agents.<br/>Catch broken workflows before they run.</span>'",
-    ].join("\n"),
-    published: [
-      "banner:",
-      "  content: '<strong>New in v0.1.1:</strong> <a href=\"#executable-proof\">Executable Path Scope Proof</a> · <a href=\"/features/\">Interactive Feature Explorer</a> · <a href=\"/examples/verified-examples/\">7 Verified Examples</a> · <a href=\"/getting-started/quick-start/\">Quickstart →</a>'",
-      "hero:",
-      "  title: '<span class=\"hero-eyebrow\">Apache-2.0 · TypeScript · Built on LangGraph · v0.1.1 (latest)</span><span class=\"hero-headline\">Build complex AI agents.<br/>Catch broken workflows before they run.</span>'",
-    ].join("\n"),
-  },
-  {
     file: "src/content/docs/getting-started/installation.md",
     preRelease:
       "> **Pre-Release Status (`v0.1.1-rc`):** The current repository source in [`agbossjs/agboss`](https://github.com/agbossjs/agboss) targets **`0.1.1` (`v0.1.1-rc` pre-release)**. On the public npm registry (`registry.npmjs.org`), `@agboss/core@0.0.1` and `@agboss/cli@0.0.1` are currently initial placeholder packages while `0.1.1` completes pre-release verification. Until `0.1.1` is published to npm, run the examples via [`agbossjs/agboss-examples`](https://github.com/agbossjs/agboss-examples) (`node ./scripts/pack-framework.mjs && node ./scripts/install-packed.mjs`) or pack local tarballs from [`agbossjs/agboss`](https://github.com/agbossjs/agboss) (`npm run build && npm pack --workspaces`).",

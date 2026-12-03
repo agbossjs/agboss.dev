@@ -20,7 +20,7 @@ Firebase Hosting on every push to `main`.
 - `src/content/docs/reference/` — API reference
 - `src/content/docs/guides/` — task-oriented how-tos
 - `src/content/docs/examples/` — one page per task (the main SEO channel)
-- `src/components/`, `src/styles/` — the Spring-style homepage and shared layout
+- `src/components/`, `src/styles/` — the homepage and shared layout
 
 ## Develop
 

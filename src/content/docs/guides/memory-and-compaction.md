@@ -183,7 +183,7 @@ test("retains thread turns and invokes custom compaction when turns age out", as
 });
 ```
 
-## `@Memory` configuration options
+## Which `@Memory` configuration options exist?
 
 | Option | Where Configured | Purpose |
 | :--- | :--- | :--- |

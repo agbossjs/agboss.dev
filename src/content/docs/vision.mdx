@@ -1,0 +1,61 @@
+---
+title: Why a language for agent harnesses
+description: "Models are becoming a commodity; the harness around them is where agent systems succeed or fail. Why that harness needs a typed language — HarnessDSL — and what makes it one."
+---
+
+## The model is not the product. The harness is.
+
+Frontier models are built by a handful of companies, and each new generation makes the last one cheaper. Two teams using the same model ship very different systems. The difference is the **harness**: which steps run and in which order, what each step may read, what it may change in the world, what it may spend, who must approve it, and what happens when something fails halfway.
+
+Three things are true of that harness in practice:
+
+- **It is written by coding agents.** Engineers direct; Claude Code, Codex and Cursor write most of the orchestration code.
+- **It never stops changing.** The task drifts with its users, the graph grows, models change underneath it. A harness is maintained for years, not written once.
+- **Its failures are expensive.** A wrong route costs a bad answer; a retried payment costs money; a leaked identifier costs trust.
+
+## A library permits everything. A language decides what can be written.
+
+Agent graph libraries let you build any harness — including the one that reads a value no step produced, books a hotel with no way to cancel it, or loops without a ceiling. They compile, and they fail in production when the unlucky branch is taken.
+
+A language works the other way round. It defines which programs are valid and rejects the rest before they run. That is what TypeScript did for JavaScript: the same runtime underneath, a checker on top that removes whole classes of mistakes. It is what Terraform did for infrastructure: a declared plan, checked before anything is applied. HarnessDSL does it for agent harnesses — and its first users are the coding agents that write them, which read its diagnostic codes and fix the harness before a human ever sees it.
+
+## What makes HarnessDSL a language
+
+- **Its own static semantics.** A catalog of rules over data along paths, effects and their undo, money and limits, authority over secrets, tenants and personal data — each with a stable code (`agboss explain --list`), checked by `agboss check` on top of TypeScript's own types.
+- **Its own runtime semantics.** What a path, a compensation, a budget, a pause or a cancel *means* — and that meaning holds across crashes and instances, as the [Guarantees](/guarantees/) state and the fault suite proves.
+- **A compile target, not a dependency.** A HarnessDSL program is ordinary TypeScript and compiles to LangGraph, its first runtime target.
+
+The written specification — grammar, rule catalog and semantics, versioned apart from the framework — is the next step. Until 1.0 the grammar is still settling; from 1.0 it is a stable, versioned language.
+
+## Invariants hold. Expectations evolve.
+
+A harness that lives for years needs two different kinds of truth:
+
+- **Invariants** never drift: no data read that was not produced, no effect without its undo, no run without a budget, no secret in a prompt. The compiler holds them, however the task changes.
+- **Expectations** follow the task: what a good answer is in March is not what it is in October. Evaluation measures them, and they change only through an approved change of intent — so a regression is never mistaken for progress.
+
+The language keeps the first fixed and makes the second safe to change. That is what 0.1.2 is about. [Roadmap →](/roadmap/)
+
+## Where AGBoss sits
+
+Agent tooling falls into a few kinds, and each answers part of the problem:
+
+- **Agent libraries and SDKs** give building blocks — a model call, a tool, a loop, a handoff between agents. They make a harness quick to write; whether it is correct is left to its tests and to production.
+- **Durable execution engines** make each step survive a crash and a retry. They know steps and workflows, not what an agent's step may read, spend or change, nor who may approve it.
+- **Graph runtimes** such as [LangGraph](https://www.langchain.com/langgraph) run agent graphs with checkpoints and interrupts. AGBoss compiles to LangGraph: it builds on it rather than competing with it, and an existing LangGraph project can [move over step by step](https://github.com/agbossjs/agboss-examples/tree/main/07-langgraph-migration).
+
+AGBoss is the layer none of them is: a language that decides which harnesses are valid before they run, and a runtime whose guarantees under failure are written down and proven by tests. Use it with any model, any provider, and alongside the tools you already have.
+
+## What we do not claim
+
+- HarnessDSL does not make a model correct; it makes the harness around it checkable.
+- It is pre-1.0: names and grammar still change between releases, with a migration for each.
+- Guarantees under failure hold under the assumptions listed on [Guarantees](/guarantees/) — not for any system, under any configuration.
+
+## When AGBoss is not the right choice
+
+- **A prototype for an afternoon.** The checker asks for typed inputs, budgets, limits and undo up front; that pays back over months, not hours.
+- **A Python team.** AGBoss is TypeScript only.
+- **One agent with no side effects.** A chat that calls a model and a read-only tool needs none of this; a library is enough.
+- **A stable 1.0 API today.** AGBoss is pre-1.0 and its grammar still changes between releases, each with a migration.
+- **A hosted, no-code builder.** AGBoss is code you run in your own infrastructure; there is no hosted platform to click through.

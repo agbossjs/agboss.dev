@@ -270,7 +270,7 @@ AGBoss is designed for **[Progressive Crystallization](/concepts/progressive-cry
 
 ---
 
-## Executable Proofs for All 7 Invariants (`agbossjs/agboss-examples`)
+## Where are the executable proofs for all 7 invariants? (`agbossjs/agboss-examples`)
 
 Every invariant above is proven offline for `$0` in the 7 standalone applications of **[`agbossjs/agboss-examples`](https://github.com/agbossjs/agboss-examples)** (see [7 Verified Examples](/examples/verified-examples/)):
 - **[`01-hello-agboss`](https://github.com/agbossjs/agboss-examples/tree/main/01-hello-agboss)** — Canonical `1 class = 1 file` component layout, real async HTTP service DI (`PricingCatalogService`), production `src/http/server.ts`, and symmetric `tests/`.
