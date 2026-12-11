@@ -7,7 +7,7 @@ description: "AGBoss is HarnessDSL: a typed language for agent harnesses, embedd
 
 A harness is everything around the model: the agents, routers, actions and tools, the paths between them, the budgets, the human approvals and the rollback when a step fails. In AGBoss you write it as typed decorator classes and flow paths. The compiler, `agboss check`, rejects a harness that would break in production before any model is called. The runtime keeps its guarantees under failure, and tests that break it on purpose prove them.
 
-AGBoss 0.1.1 is published on npm as six Apache-2.0 packages:
+AGBoss 0.1.2 is published on npm as six Apache-2.0 packages:
 
 | Package | Role | Where it goes |
 | :--- | :--- | :--- |
@@ -49,8 +49,8 @@ The difference is what is checked and who owns the guarantees. A raw LangGraph g
 
 ## Where do I start?
 
-1. Scaffold a project: `npm exec --yes --package=@agboss/cli@0.1.1 -- agboss create my-app`, then `cd my-app && npm install`. The install runs `agboss check` and unpacks reference guides for your AI coding agent into `.claude/skills/agboss/`.
+1. Scaffold a project: `npm exec --yes --package=@agboss/cli@0.1.2 -- agboss create my-app`, then `cd my-app && npm install`. The install runs `agboss check` and unpacks the bundled skills for your AI coding agent into `.agents/skills/` (linked from `.claude/skills/`).
 2. Follow the [Quick start](/getting-started/quick-start/), or see [Installation](/getting-started/installation/) to add AGBoss to an existing project.
 3. Run the standalone applications in [`agbossjs/agboss-examples`](https://github.com/agbossjs/agboss-examples), described in the [Examples guide](/examples/verified-examples/).
-4. Coming from 0.1.0? Read [What's new in 0.1.1](/upgrading-to-0-1-1/). 0.1.1 is a hard break with no 0.1.0 compatibility.
+4. Coming from 0.1.1? Read [What's new in 0.1.2](/upgrading-to-0-1-2/): 0.1.2 is a breaking release with no compatibility layer. The [0.1.1 docs](/0.1.1/) stay available.
 5. Read how to [test agents](/guides/testing-agents/) with `testWith` and `testUnit`, and the [Architecture](/concepts/architecture/) overview.

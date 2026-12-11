@@ -47,7 +47,11 @@ import {
   defaults: {
     models: {
       temperature: 0,
-      reasoning: Reasoning.on({ effort: ReasoningEffort.Low }),
+      maxTokens: 4096, // the output ceiling of every model use that sets none
+      reasoning: Reasoning.on({ budget: { tokens: 1024 }, effort: ReasoningEffort.Low }),
+    },
+    actions: {
+      timeout: seconds(30), // every action and code step that sets none
     },
     router: {
       model: "typesafe/jev-1.13",
@@ -217,6 +221,7 @@ import { days, hours, minutes, seconds } from "@agboss/core/units";
   description: "OpenRouter — every chat model of the application",
   driver: OpenRouterDriver({ apiKey: secret("OPENROUTER_API_KEY") }),
   timeout: minutes(2),
+  maxStreamDuration: minutes(5),
   cost: ModelCost.fromResponse(),
 })
 export class OpenRouterModelProvider {}
@@ -269,6 +274,8 @@ export class SlackRefundChannel {
 @Tool({
   name: "refund_order",
   description: "Refunds an order after approval",
+  effect: "at-least-once",
+  reason: "a repeated refund request carries the same idempotency key, and the gateway drops the duplicate",
   input: WorkflowStartTextDto,
   output: WorkflowFinishTextDto,
   approval: RefundToolApproval,
@@ -332,7 +339,8 @@ Every `@Application` class name ends with `Application` and its `name` option en
 | `mesh` | `Class` | No | A [`@Mesh`](/reference/a2a-endpoint/#the-mesh) component: `{ signingKey, inboundMode, deduplicationTtl, maxHops, peers }` for multi-service A2A/MCP deployments (`LimitError.Hops` past `maxHops`). |
 | `tenantContext` | `TenantContextClass` | No | Custom subclass of `TenantContext` whose decorated DTO fields (without `prompt`, `[context.prompt-unused]`) are required on `app.execute(..., { tenant })`. Declaring it switches on the tenant gate. |
 | `executionContext` | `ExecutionContextClass` | No | Custom subclass of `ExecutionContext` carrying per-execution identity fields passed via `app.execute(..., { execution })`. |
-| `defaults` | `ApplicationDefaults` | No | Default `models`, `router`, `guardrail`, `tools` and `workflows` (`{ placement }`) settings inherited by all workflows. |
+| `defaults` | `ApplicationDefaults` | No | Default `models` (`model`, `maxTokens`, …), `router`, `guardrail`, `tools`, `actions` and `workflows` (`{ placement }`) settings inherited by all workflows. `defaults.actions.timeout` is the wall-clock bound of every action and code step (a code router, arbiter, judge or guardrail, `@ChannelSelector`, the async hooks of a pause target) that sets none of its own: there is no built-in value, so a project that bounds none is `[limits.timeout-required]`. `defaults.models.maxTokens` is the output ceiling of every model use that sets none (`[limits.max-tokens-required]`). Example: `defaults: { actions: { timeout: seconds(30) }, models: { maxTokens: 4096 } }`. |
+| `deployment` | `ApplicationDeploymentOptions` | No | How the instances of one application tell a deployment which builds are alive: `heartbeatInterval` (default `seconds(30)`, how often an instance renews its liveness row), `livenessTtl` (default `seconds(150)`, how long a row counts as alive), `scaleToZero` (default `false`: for an application with no instance alive between two requests) and `allowScaledToZeroOlderBuilds`. A value that is no duration above 0 up to 24 hours is `[limits.timeout-invalid]`. See [resume across a deployment](#how-does-a-run-cross-a-deployment). |
 | `promptVariables` | `Record<string, string \| EnvRef<string>>` | No | `{{variables}}` of every prompt; the nearest declaration wins. A `secret(…)` here is `[prompt.secret-in-instructions]`. |
 | `executionLimits` | `ApplicationExecutionLimits` | No | The instance's limits: `maxConcurrentSteps` (agent, router and action steps running at once before queueing; `step-slots` reports `HealthStatus.Degraded` when full), `shutdownTimeout` (`app.close()` and `SIGTERM` / `SIGINT` drain, `seconds(25)` by default, also the bound of `onInterrupted` cleanups), `compensationTimeout` (cleanup window of automatic LIFO saga compensation, `seconds(15)` by default), `childClaimTimeout`. The flat 0.1.0 options of these names are gone. |
 | `retention` | `RetentionOptions` | No | `pauseRecords` (how long resolved or cancelled pause records remain stored, `hours(24)` by default) and `executionRecords` (how long a root execution's history is kept; unset keeps nothing). The audit log and ledger entries are `@DatabaseStorage({ auditLogTtl, ledgerEntriesTtl })`. |
@@ -340,12 +348,22 @@ Every `@Application` class name ends with `Application` and its `name` option en
 
 Gone from 0.1.0: the `environment` option and `EmptyEnvironment` (the application's settings are a `defineEnv` dictionary a component takes with `deps`, values come from profiles), `compaction` / `uncompactedTurns` (a workflow, an agent or a router names a [`@Memory`](/reference/memory/)), `piiKeyField` (the PII key is the storage's `piiSecret`), `maxMeshHops` and the `mesh` options object (the `@Mesh` component), `exposes` (`endpoints`), the flat `maxConcurrentSteps`, `compensationTimeout` and `shutdownTimeout`, `executionRecordRetention`, and every `Sqlite*` class in `providers`.
 
+## How does a run cross a deployment?
+
+A paused or recovering execution is continued by a build other than the one that took it only when its state is provably compatible ([ADR-0043](https://github.com/agbossjs/agboss/wiki/ADR-0043-Resume-across-a-deployment-is-a-proof-between-two-snapshots)): the same snapshot of the two builds (an edit of a prompt keeps it), or no problem in the relation between their `agboss describe --json` snapshots at the node the run rests at, and a build sequence not below that of the build that took it last. Otherwise `app.resume` is refused with `ExecutionError.IncompatibleResume` (`execution.incompatible-resume`: the `[resume.*]` problems by node and field, never a value), the pause stays pending, and the workflow's `onIncompatibleResume` policy decides what the relation refuses. A prompt edit strands nobody, but code that relied on `IncompatibleResume` after one must now say so in `onIncompatibleResume`. `agboss build` writes `agboss.manifest.json` for an attested build, and start verifies it.
+
+When the framework cannot continue a tree safely (a checkpoint no key opens, a node whose required input has no value, a value that no longer fits its DTO, no compatible build alive) it **holds** the tree instead of failing it, and the call resolves `ExecutionStatus.Paused` with `isHeld` and a `holdReason`. `app.listHeld({ reason?, heldByBuildId?, limit?, cursor? })` pages the held executions, `app.liftHold({ heldByBuildId })` continues each from the step it was held at once after the cause is fixed (the time held does not count against any pause's deadline), and `app.cancelHeld(…)` runs each tree's undo now. The command line has `agboss holds list`, `agboss holds lift --build <id> --yes` and `agboss holds cancel`; the `held-executions` readiness component is `Degraded` while any is held. See [Pauses](https://github.com/agbossjs/agboss/wiki/Pauses) and [Several instances](https://github.com/agbossjs/agboss/wiki/Several-instances).
+
+## How is a person's data erased?
+
+`app.eraseData(selection, options?)` erases one owner's threads, one thread or a whole tenant behind the cancel fence, `app.erasureStatus(jobId)` reports a request and `app.cancelErasure(jobId)` calls one off while it only blocks; an actor is pseudonymised instead of deleted (`app.eraseData({ tenantId, actorId })`). The same operations are `agboss erase tenant | owner | thread | actor | status | cancel`. The request blocks new starts for its keys, cancels the live trees and drains their undo, then marks each tree `erased_at` (irreversible: every later write of the tree is refused with `ExecutionError.Erased`) and executes every store's data map. The report names what was erased, what was kept and why, and what is out of reach (the tracing backend, logs, backups). See the [Erasure wiki page](https://github.com/agbossjs/agboss/wiki/Erasure).
+
 ## What related entities work with `@Application`?
 
 | Related Entity | Import Path | Purpose |
 | :--- | :--- | :--- |
 | `createApp(AppClass, options?)` | `"@agboss/core"` | Boots the container, runs `onInit()` and `onStart()` on all components, starts recovery sweeps, and returns the `App` handle. Options: `profile` (`"prod"`, `"prod,economy"` or a list, layered left to right), `processEnv`, `meterProvider`, `tracerProvider`, `handleSignals` (listen for `SIGTERM` / `SIGINT`; off by default, the CLI passes `true`). |
-| `App` (`execute`, `resume`, `cancel`, `stop`, `pause`, `unpause`, `extendPause`, `reassignPause`, `listPauses`, `getExecution`, `listExecutions`, `checkReadiness`, `checkLiveness`, `close`) | `"@agboss/core"` | Runtime handle used to start workflows, resume pauses, cancel (undo what it did), stop (keep what it did) or freeze runs, report pod health (`HealthStatus.Healthy` / `Degraded` / `Unhealthy`), and drain gracefully on shutdown. With a `tenantContext` its point calls take a required `{ tenantId }`. |
+| `App` (`execute`, `resume`, `cancel`, `stop`, `pause`, `unpause`, `extendPause`, `reassignPause`, `listPauses`, `getExecution`, `listExecutions`, `listHeld`, `liftHold`, `cancelHeld`, `eraseData`, `erasureStatus`, `cancelErasure`, `checkReadiness`, `checkLiveness`, `close`) | `"@agboss/core"` | Runtime handle used to start workflows, resume pauses, cancel (undo what it did), stop (keep what it did) or freeze runs, report pod health (`HealthStatus.Healthy` / `Degraded` / `Unhealthy`), and drain gracefully on shutdown. With a `tenantContext` its point calls take a required `{ tenantId }`. |
 | `ExecutionOutput` | `"@agboss/core"` | A union on `status`: `Finished` (`output`, `finish`), `Paused` (`pending`, `isExternallyPaused`), `Stopped` and `Cancelled` — a cancel is an outcome, not a thrown error. |
 | `env()`, `env.optional()`, `secret()`, `defineEnv()` | `"@agboss/core"` | References to process variables, read once when the application starts, never at import: `defineEnv({...})` in a `*.env.ts` file names the application's own settings (a component takes them with `deps: [theEnv]`), and `env(...)` / `secret(...)` stand in storage, provider and endpoint decorators. Values per deployment come from a profile (`src/config/<name>.config.ts`, `configureEnv`). |
 | `ApplicationContext`, `Clock`, `Logger` | `"@agboss/core"` | Built-in container singletons injectable into any service, action, tool, or observer via `deps`. |

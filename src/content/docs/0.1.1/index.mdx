@@ -1,0 +1,276 @@
+---
+title: AGBoss
+description: "HarnessDSL is a typed language for agent harnesses, embedded in TypeScript and compiled to LangGraph. Its compiler rejects the harness that would break in production; its runtime keeps every guarantee under failure, proven by tests that break it on purpose."
+template: splash
+banner:
+  content: '<strong>v0.1.1:</strong> run one application on many instances — every guarantee written down with its boundary and the check that proves it. <a href="/0.1.1/guarantees/">Guarantees →</a> · <a href="/0.1.1/examples/verified-examples/">17 executable proofs →</a>'
+hero:
+  title: '<span class="hero-eyebrow">HarnessDSL · Apache-2.0 · TypeScript · compiled to LangGraph · v0.1.1</span><span class="hero-headline">A typed language for agent harnesses.</span>'
+  tagline: '<p class="hero-lead-copy"><strong>Verified before they run. Correct when things go wrong. Built to evolve for years.</strong> AGBoss is the language, its compiler and its runtime: HarnessDSL describes a multi-agent workflow — its data, effects, money and authority — in plain TypeScript, and <code>agboss check</code> rejects the harness that would break in production before any model is called.</p>'
+  actions:
+    - text: Get Started
+      link: /0.1.1/getting-started/quick-start/
+      icon: right-arrow
+      variant: primary
+    - text: Why a language
+      link: /0.1.1/vision/
+      variant: secondary
+slug: 0.1.1
+---
+
+import InstallCards from '../../../components/InstallCards.astro';
+
+<InstallCards />
+
+## Why a language
+
+Frontier models are becoming a commodity. What decides whether an agent system works is the **harness** around them — which steps run, what data each one may read, what it may change, what it may spend — and that harness is increasingly written by coding agents and changes every week. A library lets you write any harness, including the one that double-charges a customer on a retry. A language decides which harnesses can be written at all.
+
+HarnessDSL is to an agent graph what TypeScript was to JavaScript: the same runtime underneath, a checker on top that rejects whole classes of mistakes before they ship. [Read the vision →](/0.1.1/vision/)
+
+## What the language checks
+
+<div class="agboss-pillars is-four">
+	<a class="agboss-mission-card agboss-pillar-link" href="/0.1.1/concepts/path-scope/">
+		<span class="agboss-mission-kicker">DATA ALONG EVERY PATH</span>
+		<h3>Nothing read that was not produced</h3>
+		<p>Every typed handoff is followed along every route, loop and parallel branch: <code>[input.missing-on-path]</code>, <code>[input.outdated-on-path]</code>, <code>[launch.branch-outdates-sibling]</code>.</p>
+		<span class="agboss-pillar-cta">Path Scope →</span>
+	</a>
+	<a class="agboss-mission-card agboss-pillar-link" href="/0.1.1/guides/error-handling-and-rollback/">
+		<span class="agboss-mission-kicker">EFFECTS</span>
+		<h3>No side effect without its way back</h3>
+		<p>An action that changes the world declares its undo, and every failure path must reach it: <code>[flow.uncompensated-action]</code>, <code>[flow.uncommitted-action]</code>.</p>
+		<span class="agboss-pillar-cta">Compensation →</span>
+	</a>
+	<a class="agboss-mission-card agboss-pillar-link" href="/0.1.1/guides/finops-and-providers/">
+		<span class="agboss-mission-kicker">MONEY AND LIMITS</span>
+		<h3>No run without a ceiling</h3>
+		<p>Every execution, tenant and the application are under a budget, and every loop under a step limit: <code>[budget.tenant-budget-required]</code>, <code>[limits.max-steps-too-low]</code>.</p>
+		<span class="agboss-pillar-cta">Budgets →</span>
+	</a>
+	<a class="agboss-mission-card agboss-pillar-link" href="/0.1.1/guides/security-and-pii/">
+		<span class="agboss-mission-kicker">AUTHORITY</span>
+		<h3>No secret, tenant or person leaks into a model</h3>
+		<p>Secrets never reach instructions, knowledge bases are scoped, personal data is tokenized: <code>[prompt.secret-in-instructions]</code>, <code>[rag.scope-required]</code>, <code>[pii.secret-required]</code>.</p>
+		<span class="agboss-pillar-cta">PII & scopes →</span>
+	</a>
+</div>
+
+
+## Three promises. Each one with its proof.
+
+<div class="agboss-pillars">
+	<a class="agboss-mission-card agboss-pillar-link" href="#verified-before-it-runs">
+		<span class="agboss-mission-kicker">1 · VERIFIED BEFORE IT RUNS</span>
+		<h3>A broken path is a build error, not an incident</h3>
+		<p><code>agboss check</code> follows every typed <code>@Dto</code> handoff along every route. A branch that skips a producer, reads a stale loop value or leaves a side effect without its undo fails the build — before any model is called.</p>
+		<span class="agboss-pillar-cta">See it catch one →</span>
+	</a>
+	<a class="agboss-mission-card agboss-pillar-link" href="#correct-when-it-fails">
+		<span class="agboss-mission-kicker">2 · CORRECT WHEN THINGS GO WRONG</span>
+		<h3>Crashes, retries and races do not cost twice</h3>
+		<p>Undo runs in reverse order when a step really fails. A payment is charged once, even when an answer is lost or a worker is killed mid-call. Budgets cap spend per execution, tenant and application — on one instance or many.</p>
+		<span class="agboss-pillar-cta">See it survive one →</span>
+	</a>
+	<a class="agboss-mission-card agboss-pillar-link" href="#proven-not-promised">
+		<span class="agboss-mission-kicker">3 · PROVEN, NOT PROMISED</span>
+		<h3>Every guarantee breaks on purpose in a test</h3>
+		<p>Each claim is an executable example: the promise, the failure we inject, the mechanism that handles it, the evidence it held — and where the guarantee ends.</p>
+		<span class="agboss-pillar-cta">See how we prove it →</span>
+	</a>
+</div>
+
+<div id="verified-before-it-runs"></div>
+
+## 1 · Verified before it runs
+
+In raw shared-state graphs, a router branch that skips a required producer compiles cleanly under `tsc` and fails only in production when that branch is taken. AGBoss tracks typed `@Dto` handoffs across every route and catches structural workflow mistakes before execution with `npx agboss check`:
+
+<div class="agboss-proof-grid">
+<div class="agboss-proof-card is-valid">
+<div class="agboss-proof-head">
+<span class="agboss-proof-badge is-valid">✓ Valid workflow</span>
+<span class="agboss-proof-meta">Passes <code>agboss check</code></span>
+</div>
+<ul class="agboss-proof-points">
+<li>Readable, declarative flow with explicit typed <code>@Dto</code> handoffs.</li>
+<li>VIP orders route through <code>ApplyVipCouponAction</code> (<code>CouponDiscountDto</code>) before <code>RenderInvoiceAction</code>; standard orders route to <code>RenderStandardInvoiceAction</code>.</li>
+</ul>
+
+```ts title="missing-input-fixed.workflow.ts" no-check: concise workflow excerpt from 02-path-scope-proof
+@Workflow({
+  name: "missing-input-fixed-workflow",
+  version: "0.1.1",
+  historyTtl: Ttl.Forever,
+  flow: [
+    onStart(MissingInputFixedStart)
+      .toRouter(TierRouter)
+      .onRoute(
+        // VIP path produces CouponDiscountDto first
+        toAction(ApplyVipCouponAction)
+          .toAction(RenderInvoiceAction)
+          .toFinish(MissingInputFixedFinish),
+      )
+      .onRoute(
+        // Standard path needs only CheckoutRequestDto
+        toAction(RenderStandardInvoiceAction)
+          .toFinish(MissingInputFixedFinish),
+      ),
+  ],
+})
+export class MissingInputFixedWorkflow {}
+```
+
+```text title="npx agboss check"
+types: .agboss/types.d.ts
+ok: cases/01-missing-input/agboss-fixed/application.ts
+  — assembly, environment, application, prompts, types
+```
+
+</div>
+<div class="agboss-proof-card is-invalid">
+<div class="agboss-proof-head">
+<span class="agboss-proof-badge is-invalid">✗ Invalid workflow</span>
+<span class="agboss-proof-meta">Caught before runtime</span>
+</div>
+<ul class="agboss-proof-points">
+<li>Second branch skips <code>ApplyVipCouponAction</code> and routes straight to <code>RenderInvoiceAction</code> (which requires <code>CouponDiscountDto</code>).</li>
+<li>TypeScript alone does not catch the missing upstream input; <code>agboss check</code> reports the exact missing input and path.</li>
+</ul>
+
+```ts title="missing-input-broken.workflow.ts" no-check: intentional [input.missing-on-path] example from 02-path-scope-proof
+@Workflow({
+  name: "missing-input-broken-workflow",
+  version: "0.1.1",
+  historyTtl: Ttl.Forever,
+  flow: [
+    onStart(MissingInputBrokenStart)
+      .toRouter(TierBrokenRouter)
+      .onRoute(
+        toAction(ApplyVipCouponAction)
+          .toAction(RenderInvoiceAction),
+      )
+      // Skips ApplyVipCouponAction (CouponDiscountDto)!
+      .onRoute(toAction(RenderInvoiceAction)),
+
+    onAction(RenderInvoiceAction)
+      .toFinish(MissingInputBrokenFinish),
+  ],
+})
+export class MissingInputBrokenWorkflow {}
+```
+
+```text title="npx agboss check"
+error [input.missing-on-path] missing-input-broken-workflow:
+  render-invoice-action.coupon (CouponDiscountDto)
+  is not produced on the path:
+  missing-input-broken-workflow-start
+    → tier-broken-router → render-invoice-action
+```
+
+</div>
+</div>
+
+<p class="agboss-proof-links">
+  <a href="https://github.com/agbossjs/agboss-examples/tree/main/02-path-scope-proof" target="_blank" rel="noopener"><strong>Run <code>02-path-scope-proof</code> on GitHub →</strong></a>
+  &nbsp;·&nbsp;
+  <a href="/0.1.1/concepts/path-scope/">Read Path Scope &amp; Provenance docs →</a>
+</p>
+
+<div id="correct-when-it-fails"></div>
+
+## 2 · Correct when things go wrong
+
+Agents call real systems. A worker dies between the charge and its answer, a retry arrives twice, a branch fails after its siblings already booked a hotel. AGBoss gives each of these one defined outcome — and the examples below inject exactly those failures:
+
+<div class="agboss-pillars">
+	<a class="agboss-mission-card agboss-pillar-link" href="https://github.com/agbossjs/agboss-examples/tree/main/11-safe-payments" target="_blank" rel="noopener">
+		<span class="agboss-mission-kicker">ONE CHARGE, ONE REFUND</span>
+		<h3><code>11-safe-payments</code></h3>
+		<p>Every payment race — a lost answer, a crash, a zombie worker, two executions, a duplicated webhook, a retried refund — done wrong and done right against a stub gateway. Every number comes from the gateway's own records.</p>
+		<span class="agboss-pillar-cta">Run the races →</span>
+	</a>
+	<a class="agboss-mission-card agboss-pillar-link" href="https://github.com/agbossjs/agboss-examples/tree/main/14-kubernetes-postgres-scaling" target="_blank" rel="noopener">
+		<span class="agboss-mission-kicker">KILLED MID-RUN, DONE ONCE</span>
+		<h3><code>14-kubernetes-postgres-scaling</code></h3>
+		<p>Workers scale out on Kubernetes and PostgreSQL. One is killed mid-run, one freezes and comes back — its late write refused. Every job and every external effect happens exactly once, checked against the other system's ledger.</p>
+		<span class="agboss-pillar-cta">Run the cluster →</span>
+	</a>
+	<a class="agboss-mission-card agboss-pillar-link" href="https://github.com/agbossjs/agboss-examples/tree/main/04-travel-booking-saga" target="_blank" rel="noopener">
+		<span class="agboss-mission-kicker">UNDO IN REVERSE ORDER</span>
+		<h3><code>04-travel-booking-saga</code></h3>
+		<p>Flight, hotel and payment as declared steps with their undo. A failure rolls back newest-first, a budget cut-off and a cancel stop it cleanly, and a crashed worker's run is recovered from its last checkpoint.</p>
+		<span class="agboss-pillar-cta">Run the saga →</span>
+	</a>
+</div>
+
+The same guarantees hold on SQLite in one process, on PostgreSQL across pods, and on MongoDB with Redis coordinating leases ([`15-mongo-redis`](https://github.com/agbossjs/agboss-examples/tree/main/15-mongo-redis)). The payment contract is checked against ten real gateways' documented behaviour in [`12-payment-gateways`](https://github.com/agbossjs/agboss-examples/tree/main/12-payment-gateways).
+
+<div id="proven-not-promised"></div>
+
+## 3 · Proven, not promised
+
+"Durable", "exactly once" and "crash-safe" are easy to write. Every example in [`agboss-examples`](https://github.com/agbossjs/agboss-examples) answers the same six questions with code that runs offline, at $0, in CI:
+
+<div class="agboss-proof-grid">
+<div class="agboss-proof-card is-valid">
+<div class="agboss-proof-head">
+<span class="agboss-proof-badge is-valid">How a guarantee is proven</span>
+</div>
+<ul class="agboss-proof-points">
+<li><strong>Promise</strong> — what AGBoss claims, in one sentence.</li>
+<li><strong>Threat</strong> — the concrete failure that would break it.</li>
+<li><strong>Failure injection</strong> — how the example reproduces that failure, deterministically.</li>
+<li><strong>Mechanism</strong> — what AGBoss detects, prevents, compensates or recovers.</li>
+<li><strong>Proof</strong> — the state, diagnostic code or ledger entry that shows it held.</li>
+<li><strong>Guarantee boundary</strong> — where the guarantee ends and your system's responsibility begins.</li>
+</ul>
+</div>
+<div class="agboss-proof-card is-invalid">
+<div class="agboss-proof-head">
+<span class="agboss-proof-badge is-invalid">Behind the examples</span>
+</div>
+<ul class="agboss-proof-points">
+<li>Store contract suites any storage backend must pass — including deliberately broken stores that must fail them.</li>
+<li>A fault suite that kills, freezes and disconnects real processes at fixed points of their store calls.</li>
+<li>An interleaving explorer over every schedule of two instances up to a fixed depth, with clocks skewed.</li>
+<li>Mutation testing on the modules that handle money, leases and cancellation, held at 100 % in CI.</li>
+</ul>
+</div>
+</div>
+
+<p class="agboss-proof-links">
+  <a href="/0.1.1/guarantees/"><strong>Every guarantee, its assumptions and what AGBoss does not claim →</strong></a>
+  &nbsp;·&nbsp;
+  <a href="/0.1.1/examples/verified-examples/"><strong>All 17 executable proofs →</strong></a>
+</p>
+
+## Built to evolve — next, in 0.1.2
+
+A harness is not written once. The task drifts with its users, the graph grows for years, models change underneath it. In HarnessDSL the **invariants** — data paths, effects, budgets, authority — never drift: the compiler holds them. The **expectations** — what a good answer is — follow the task, measured by evaluation and changed only through approved intent. 0.1.2 adds the test gate, subgraph evaluation and the production trace loop that make that evolution safe. [Roadmap →](/0.1.1/roadmap/)
+
+## How you build it
+
+A HarnessDSL program is ordinary TypeScript: agents, routers, actions and tools are typed classes with constructor dependency injection, wired into declarative workflows that compile to LangGraph. Open source under **Apache-2.0**, inside your own Node.js infrastructure — no hosted platform, no lock-in.
+
+<div class="agboss-pillars">
+	<a class="agboss-mission-card agboss-pillar-link" href="/0.1.1/getting-started/quick-start/">
+		<span class="agboss-mission-kicker">QUICKSTART</span>
+		<h3>Quickstart Guide</h3>
+		<p>Scaffold a new project, wire typed components with dependency injection, and run your first static workflow check in minutes.</p>
+		<span class="agboss-pillar-cta">Start the Quickstart →</span>
+	</a>
+	<a class="agboss-mission-card agboss-pillar-link" href="/0.1.1/features/">
+		<span class="agboss-mission-kicker">FEATURE EXPLORER</span>
+		<h3>Interactive Feature Explorer</h3>
+		<p>Inspect 37 interactive TypeScript code examples covering decorators, routing patterns, testing, and production controls.</p>
+		<span class="agboss-pillar-cta">Open Feature Explorer →</span>
+	</a>
+	<a class="agboss-mission-card agboss-pillar-link" href="https://github.com/agbossjs/agboss" target="_blank" rel="noopener">
+		<span class="agboss-mission-kicker">APACHE-2.0 · OPEN SOURCE</span>
+		<h3>GitHub Repository</h3>
+		<p>Explore the <code>@agboss/core</code> runtime, <code>@agboss/cli</code> static compiler, and executable proof suite on GitHub.</p>
+		<span class="agboss-pillar-cta">github.com/agbossjs/agboss →</span>
+	</a>
+</div>

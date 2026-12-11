@@ -6,11 +6,11 @@ description: "Complete API reference for the @Judge decorator in AGBoss — decl
 The `@Judge` decorator (`"@agboss/core"`) defines an independent quality gate attached to an `@Agent` via `@Agent({ judges: [MyJudge], executionLimits: { maxRetries: 2 } })` or to an `@EvalSuite` case via `judgedBy: [MyJudge]`. Every time the agent produces an answer, its judges inspect `{ output, task, attempt, toolCalls, files }` and return a `JudgeVerdict` built via `JudgeVerdict.passed({ metrics? })` or `JudgeVerdict.failed(reason, { metrics? })`. When an in-loop judge fails, AGBoss feeds `reason` back into the agent and retries up to `maxRetries` times before letting the output leave the step.
 
 A judge has no `decidedBy`; its class says how it decides:
-- **Declarative model judge:** an empty class with a `prompt` and a `threshold`, decided by its own model, which answers one structured verdict (never a text marker). No code, no `JudgeModel`.
-- **Code judge:** a class with a `judge(input)` method and no `JudgeModel` in `deps` — deterministic DTO, state and tool-trajectory checks (`input.toolCalls` / `toolCallsOf(ToolClass, input.toolCalls)`) at `$0.00` LLM cost; it names no `model` (`[judge.model-on-code-judge]`).
-- **Hybrid judge:** a `judge(input)` method whose class injects `JudgeModel` (`judgeModel.decide()` for decision models like `"typesafe/jev-1.13"`, `judgeModel.invoke()` for chat models); `model` and `modelProvider` name its own model. It warns `[judge.same-model-family]` if it shares the judged agent's model family (self-preference bias).
+- **Declarative model judge:** an empty class with a `prompt` and a `threshold`, decided by its own model, which answers one structured verdict (never a text marker). No code, no model token.
+- **Code judge:** a class with a `judge(input)` method and no judge model token in `deps` — deterministic DTO, state and tool-trajectory checks (`input.toolCalls` / `toolCallsOf(ToolClass, input.toolCalls)`) at `$0.00` LLM cost; it names no `model` (`[judge.model-on-code-judge]`).
+- **Hybrid judge:** a `judge(input)` method whose class injects the model of its own, naming the kind its code calls: `JudgeDecisionModel` (`decide()`, decision models like `"typesafe/jev-1.13"`) or `JudgeChatModel` (`invoke()`, chat models). A call of the other kind does not compile, a provider of the other kind is `[model.incompatible-provider]` at `agboss check` and at assembly, and both tokens at once is `[judge.both-model-kinds]`. `model` and `modelProvider` name its own model, `maxModelCalls` bounds the calls. It warns `[judge.same-model-family]` if it shares the judged agent's model family (self-preference bias).
 
-## Complete `@Judge` example with `JudgeInput`, `JudgeModel`, and `JudgeVerdict`
+## Complete `@Judge` example with `JudgeInput`, `JudgeDecisionModel`, and `JudgeVerdict`
 
 ```ts title="src/judges/grounded-citation.judge.ts" file=src/judges/grounded-citation.judge.ts
 import {
@@ -18,7 +18,7 @@ import {
   Decision,
   ExecutionContext,
   Judge,
-  JudgeModel,
+  JudgeDecisionModel,
   JudgeVerdict,
   inline,
   type JudgeHandler,
@@ -26,6 +26,7 @@ import {
 } from "@agboss/core";
 import { List, Text } from "@agboss/core/dto";
 import { Rag, RagScope, RagSource, type RagRetrieval } from "@agboss/core/rag";
+import { seconds } from "@agboss/core/units";
 
 export class PolicyAnswerDto {
   @Text({ prompt: "Policy answer citing [source] identifiers" })
@@ -47,17 +48,19 @@ export class HandbookRag extends RagSource {
   }
 }
 
-// a hybrid judge: its class injects JudgeModel, so it names its own model
+// a hybrid judge: its class injects JudgeDecisionModel (it calls decide), so it names its own model and bounds its calls
 @Judge({
   name: "grounded-citation-judge",
   description: "Verifies that every factual claim cites a retrieved [source] and answers the question",
   model: "typesafe/jev-1.13",
   output: PolicyAnswerDto,
-  deps: [JudgeModel, ExecutionContext],
+  deps: [JudgeDecisionModel, ExecutionContext],
+  maxModelCalls: 2, // the model calls one judge() may make
+  timeout: seconds(20), // a code judge is cut at its timeout (StepError.CodeTimeout)
 })
 export class GroundedCitationJudge implements JudgeHandler<PolicyAnswerDto> {
   constructor(
-    private readonly judgeModel: JudgeModel,
+    private readonly judgeModel: JudgeDecisionModel,
     private readonly executionContext: ExecutionContext,
   ) {}
 
@@ -159,7 +162,9 @@ it("fails an uncited reply and returns actionable retry reason", async () => {
 | `prompt` | `PromptSource` | Declarative only | The criterion: a file path, `inline("…")` or a list. A `prompt` and a `judge()` method on one class is `[judge.declarative-with-judge]`; with `deps`, `[judge.declarative-with-deps]`. |
 | `threshold` | `number` | No | In `(0, 1]` (`[judge.bad-threshold]`), only with a `prompt`. Without it the model answers `{ passed, reason }`; with it `{ score, reason }` and the answer passes at `score >= threshold`. |
 | `model` / `modelProvider` | `string` / `Class` | Declarative, hybrid | The judge's own model and its provider (the cascade: the judge's, its workflow's, its application's); left out, the provider's default role. Not on a code judge. |
-| `deps` | `readonly Token[]` | No | Constructor dependencies (`JudgeModel`, `ExecutionContext`, `@Injectable` services) verified at compile time. `JudgeModel` makes the judge hybrid. |
+| `deps` | `readonly Token[]` | No | Constructor dependencies (`JudgeChatModel` or `JudgeDecisionModel`, `ExecutionContext`, `@Injectable` services) verified at compile time. A judge model token makes the judge hybrid. |
+| `maxModelCalls` | `number` | Yes, with a judge model token in `deps` | Whole number from 1: the model calls one `judge()` may make. Left out it is `[limits.max-model-calls-required]` (a type error for TypeScript), a value that is no whole number from 1 `[limits.max-model-calls-invalid]`; the call past the limit throws `LimitError.Agent` (key `judges.<name>.maxModelCalls`) before any request is made. A judge with no model of its own does not take it. |
+| `timeout` | `Milliseconds` | Code and hybrid judge: here or in the cascade | A wall-clock bound on `judge()`, `seconds(20)`; else `defaults.actions.timeout` of the workflow, then of the application; none is `[limits.timeout-required]`. Past it the step fails as `StepError.CodeTimeout` (a judge changes nothing, so a retry is safe). |
 
 ## What related entities work with `@Judge`?
 
@@ -169,6 +174,6 @@ it("fails an uncited reply and returns actionable retry reason", async () => {
 | `JudgeHandler<TOutput>` | `"@agboss/core"` | Optional signature check (`judge(input): JudgeVerdict \| Promise<JudgeVerdict>`); a code judge may return its verdict directly. |
 | `toolCallsOf(ToolClass, input.toolCalls)` | `"@agboss/core"` | Filters `input.toolCalls` to calls of `ToolClass` with `input` and `output` narrowed to that tool's DTO types. |
 | `JudgeVerdict` (`passed({ metrics? })`, `failed(reason, { metrics? })`) | `"@agboss/core"` | The only way to build a verdict: `{ passed: true, metrics? }` or `{ passed: false, reason, metrics? }`. |
-| `JudgeModel` | `"@agboss/core"` | Injected via `deps: [JudgeModel]`; provides `judgeModel.decide({ state, questions })` for decision models and `judgeModel.invoke(prompt)` for chat models, with automatic FinOps cost tracking under `judge:<name>`; every call is checked against the execution's budgets first. |
+| `JudgeDecisionModel` / `JudgeChatModel` | `"@agboss/core"` | Injected via `deps`; `JudgeDecisionModel` provides `decide({ state, questions })` for decision models and `JudgeChatModel` `invoke(prompt)` for chat models (`JudgeModel` is removed), with automatic FinOps cost tracking under `judge:<name>`; every call is checked against the execution's budgets first. |
 | `Decision` (`boolean`, `choice`, `score`) | `"@agboss/core"` | Builders for typed multi-question evaluation requests sent to `judgeModel.decide()`; a yes/no answer is `answers.id.probability` (`Decision.noul` is gone). |
 | `testUnit(JudgeClass, options?)` | `"@agboss/core/testing"` | Isolated unit runner that tests a `@Judge` class offline with scripted `decideWith` / `replyWith` turns or code logic. |

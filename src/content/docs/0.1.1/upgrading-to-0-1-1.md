@@ -1,6 +1,7 @@
 ---
 title: What's New in 0.1.1 & Upgrading from 0.1.0
 description: The AGBoss 0.1.1 API is a hard break from 0.1.0 with no compatibility layer. What was removed, what replaced it, and the order to migrate an application, its stores and its A2A peers.
+slug: 0.1.1/upgrading-to-0-1-1
 ---
 
 AGBoss `0.1.1` reworks the public API end to end. It is a **hard break**: there is no compatibility layer, no deprecated alias and no shim for `0.1.0`. A name that was removed does not compile, and a stored row written under an old name is refused, never guessed. The documentation for the previous release stays available at [0.1.0 docs](/0.1.0/), and the version selector in the header switches between the two. Everything on this site, outside `/0.1.0/`, is written against `0.1.1`, and every code sample is compiled against the `0.1.1` packages by `check:docs`.
@@ -9,12 +10,12 @@ Two things make a migration mechanical. `npx agboss check` names every rule an o
 
 ## What 0.1.1 adds
 
-- **A new flow grammar**: sources `onStart`, `onAgent`, `onRouter`, `onAction`, `onWorkflow`, `onExternalTask`; a router's `.onRoute(...)`; `.toOneOf([...])`; `.inParallel([...])` and `.forEachItem(step, { takeFirst, maxConcurrency })` closed by `.join()`; `toWorkflow(() => Self)` recursion. Nothing is declared on an edge any more: what a step gives to the path is derived from its declaration. See [Workflow](/concepts/workflow/).
-- **Tracked DTOs and provenance**: a tracked input field is the DTO itself; a producer is stated with `Metadata`; test inputs are plain DTO literals. See [Path Scope](/concepts/path-scope/).
-- **Explicit models and storage**: a `@ModelProvider` takes a driver and a required `timeout`; there are no built-in providers. State lives in a `@DatabaseStorage`, `@ClusterStorage` or `@ObjectStorage` with a driver. See [Model providers](/reference/model-provider/) and [`@DatabaseStorage`](/reference/database-storage/).
-- **Pauses with targets**: `@ToolApproval` and `@ExternalTask` say what is asked and who may answer; a `@Channel` only carries it. See [Pause targets](/reference/pause-target/) and [Channels & pauses](/guides/channels-and-pauses/).
+- **A new flow grammar**: sources `onStart`, `onAgent`, `onRouter`, `onAction`, `onWorkflow`, `onExternalTask`; a router's `.onRoute(...)`; `.toOneOf([...])`; `.inParallel([...])` and `.forEachItem(step, { takeFirst, maxConcurrency })` closed by `.join()`; `toWorkflow(() => Self)` recursion. Nothing is declared on an edge any more: what a step gives to the path is derived from its declaration. See [Workflow](/0.1.1/concepts/workflow/).
+- **Tracked DTOs and provenance**: a tracked input field is the DTO itself; a producer is stated with `Metadata`; test inputs are plain DTO literals. See [Path Scope](/0.1.1/concepts/path-scope/).
+- **Explicit models and storage**: a `@ModelProvider` takes a driver and a required `timeout`; there are no built-in providers. State lives in a `@DatabaseStorage`, `@ClusterStorage` or `@ObjectStorage` with a driver. See [Model providers](/0.1.1/reference/model-provider/) and [`@DatabaseStorage`](/0.1.1/reference/database-storage/).
+- **Pauses with targets**: `@ToolApproval` and `@ExternalTask` say what is asked and who may answer; a `@Channel` only carries it. See [Pause targets](/0.1.1/reference/pause-target/) and [Channels & pauses](/0.1.1/guides/channels-and-pauses/).
 - **Control of running executions**: `app.stop`, `app.pause`, `app.unpause`, `app.extendPause`, `app.reassignPause`, `app.listPauses`, `app.getExecution`, `app.listExecutions`; cancel and stop are outcomes, not thrown errors; a cancel is a hard fence for effects; a tenant gate refuses a call without a `tenantId` when a `tenantContext` is declared.
-- **Surfaces**: `@McpEndpoint`, `@A2AEndpoint` on the real A2A v1.0 wire, `@HttpAuthenticator`, `@Mesh`. See [MCP, RAG & A2A](/guides/mcp-rag-and-a2a/).
+- **Surfaces**: `@McpEndpoint`, `@A2AEndpoint` on the real A2A v1.0 wire, `@HttpAuthenticator`, `@Mesh`. See [MCP, RAG & A2A](/0.1.1/guides/mcp-rag-and-a2a/).
 - **New components**: `@Memory` (replaces `@Compaction`), `@Observer` with a method per hook, `DecisionModel`, `Idempotency`, `defineEnv`.
 
 ## Removed names and their replacements
@@ -54,7 +55,7 @@ Two things make a migration mechanical. `npx agboss check` names every rule an o
 | flat `maxSteps`, `maxDepth`, `maxToolCalls`, `maxVisits`, `maxConcurrentExecutions`, `maxConcurrentSteps` | `executionLimits: { ... }` on a workflow, an application or an agent |
 | no `historyTtl` | `historyTtl` is required on every `@Workflow` (`Ttl.Forever` keeps it) |
 | judges and guardrails with `decidedBy` | judges read `output` and return `JudgeVerdict.failed(reason)`; guardrails take no `decidedBy` (a code guardrail has `check(content)`) |
-| `@Compaction`, `uncompactedTurns` on an application or agent | `@Memory`; see [Memory](/reference/memory/) |
+| `@Compaction`, `uncompactedTurns` on an application or agent | `@Memory`; see [Memory](/0.1.1/reference/memory/) |
 | `@Observer`-less `implements OnExecutionEnd` | `@Observer` with `onExecutionEnd(event)` and the other hooks; `workflows` and `agents` filter events |
 | `@RagConnector`, `RagMode`, `rag: [{ use, mode }]` | a `RagSource` (or `SqliteFtsRagSource`) with a `RagScope`; `rag: [Source]` |
 | `override(Base, Fake)` in tests | `testWith(App, { services: [Fake] })`; a fake is an `@Injectable` with the same deps |
@@ -135,11 +136,11 @@ A durable store has its own upgrade step, and the upgrade is **not rolling**:
 
 A `0.1.0` SQLite file is not migrated in place: recreate it. A new file is stamped with the `0.1.1` schema when the first process opens it, and a later build that finds a newer stamp refuses the file at open.
 
-A custom store is a **storage driver** now: `defineStorageDriver({ ... })` from `@agboss/core/stores`, with each store class extending its contract. A custom `ExecutionLeaseRepository` adds `requestCancel`, and the contract suites in `@agboss/core/testing/contracts` prove the rest. See [Persistence & recovery](/guides/persistence-and-recovery/).
+A custom store is a **storage driver** now: `defineStorageDriver({ ... })` from `@agboss/core/stores`, with each store class extending its contract. A custom `ExecutionLeaseRepository` adds `requestCancel`, and the contract suites in `@agboss/core/testing/contracts` prove the rest. See [Persistence & recovery](/0.1.1/guides/persistence-and-recovery/).
 
 ## A2A: one wire change, upgrade both sides together
 
-`@A2AEndpoint` and `a2aHttpListener` serve **A2A v1.0**, and `@A2AAgent` calls any v1.0 agent. The `0.1.0` wire is gone with no shim: `POST <base>/execute`, `/resume` and `/cancel`, the `agboss-mesh` header, `A2ARoute` and `A2AExecutionResponse`. A `0.1.0` client fails against a `0.1.1` server, so redeploy both sides of an A2A call together. MCP keeps its wire. See [`@A2AEndpoint`](/reference/a2a-endpoint/) and the [mesh extension](/a2a/mesh/v1/).
+`@A2AEndpoint` and `a2aHttpListener` serve **A2A v1.0**, and `@A2AAgent` calls any v1.0 agent. The `0.1.0` wire is gone with no shim: `POST <base>/execute`, `/resume` and `/cancel`, the `agboss-mesh` header, `A2ARoute` and `A2AExecutionResponse`. A `0.1.0` client fails against a `0.1.1` server, so redeploy both sides of an A2A call together. MCP keeps its wire. See [`@A2AEndpoint`](/0.1.1/reference/a2a-endpoint/) and the [mesh extension](/0.1.1/a2a/mesh/v1/).
 
 ## PII tokens change once
 
@@ -147,6 +148,6 @@ Every use of the PII key has a key of its own, so the same value has a different
 
 ## Where to read next
 
-- [Quick start](/getting-started/quick-start/) for a `0.1.1` project from scratch.
-- [Workflow](/concepts/workflow/) for the new flow grammar.
-- [Changelog](/changelog/) for the release summary, and the [CLI reference](/cli/) for `agboss migrate db`.
+- [Quick start](/0.1.1/getting-started/quick-start/) for a `0.1.1` project from scratch.
+- [Workflow](/0.1.1/concepts/workflow/) for the new flow grammar.
+- [Changelog](/0.1.1/changelog/) for the release summary, and the [CLI reference](/0.1.1/cli/) for `agboss migrate db`.

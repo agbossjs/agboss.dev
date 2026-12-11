@@ -24,6 +24,7 @@ import {
   type GuardrailContent,
 } from "@agboss/core";
 import { Enum } from "@agboss/core/dto";
+import { seconds } from "@agboss/core/units";
 
 export class ClinicTenantContext extends TenantContext {
   @Enum(["pediatrics", "general"])
@@ -90,6 +91,7 @@ export class NoDiagnosisOutputGuardrail {}
   name: "tenant-blocklist-guardrail",
   description: "Blocks replies containing department-restricted drug terms",
   deps: [ClinicTenantContext, RestrictedTermsService],
+  timeout: seconds(5), // a code guardrail is cut at its timeout (StepError.CodeTimeout); or defaults.actions.timeout
 })
 export class TenantBlocklistGuardrail {
   constructor(
@@ -164,9 +166,10 @@ it("runs code guardrails with zero LLM calls via GuardrailHandler", async () => 
 | `name` / `description` | Both | `string` | No | Kebab-case identifier (the `-guardrail` suffix is no longer required) and a summary of the safety rule. |
 | `prompt` | Model | `PromptSource` | Yes | Yes/no safety question evaluated by the guardrail model (`"yes"` blocks): a file path, `inline("…")` or a list. |
 | `threshold` | Model | `number` | Yes | Probability ceiling (`0 < threshold <= 1`); blocks when $P(\text{yes}) \ge \text{threshold}$. |
-| `model` / `modelProvider` | Model | `string` / `Class` | No | Decision model (`"typesafe/jev-1.13"`) or chat model, and the provider that serves it, resolved through guardrail → workflow → application (`defaults.guardrail.model` when omitted; never `defaults.router.model`). No provider: `[model.missing-provider]`. |
+| `model` / `modelProvider` | Model | `string` / `Class` | No | Decision model (`"typesafe/jev-1.13"`) or chat model (whose `maxTokens` comes from the cascade, `[limits.max-tokens-required]`), and the provider that serves it, resolved through guardrail → workflow → application (`defaults.guardrail.model` when omitted; never `defaults.router.model`). No provider: `[model.missing-provider]`. |
 | `refusal` | Model | `string` | Either `refusal` or a `refusal(content)` method on the class | Fixed refusal text returned when the guardrail blocks (`[guardrail.refusal-twice]` if both are given; a model guardrail with neither is `[guardrail.missing-refusal]`). |
 | `deps` | Both | `readonly Token[]` | No | Constructor dependencies injected into the guardrail class (its `check` or its `refusal(content)`). |
+| `timeout` | Code | `Milliseconds` | Here or in the cascade | A wall-clock bound on `check(content)` (`seconds(5)`); else `defaults.actions.timeout` of the workflow, then of the application; none is `[limits.timeout-required]`. Past it the guardrail fails closed as `StepError.CodeTimeout`. |
 | `check(content)` | Code | method | Yes | One deterministic method on the class (see below); a class that sets a `prompt` and has a `check` is rejected at compile time. |
 
 ## `check(content)` & `GuardrailVerdict` (code guardrails)

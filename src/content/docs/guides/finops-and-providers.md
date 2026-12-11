@@ -9,7 +9,7 @@ Running multi-agent workflows in production requires strict guardrails against r
 
 Every model in an application is served by an explicit `@ModelProvider`: a class with a **driver** (`OpenRouterDriver`, `OpenAiCompatibleDriver`, or `DecisionsDriver` for decision models) or a transport class with `complete(request)`. A component reaches one through `modelProvider` — its own, its workflow's, or its application's (`@Application({ modelProvider })` names the provider of every model that names none) — never by a regex over the model's name; a model use whose cascade names no provider is `[model.missing-provider]`. A provider's `rateLimitPolicy` and `circuitBreakerPolicy` are shared across all executions, tenants, and instances via `RateLimitRepository`.
 
-There are **no built-in providers**: 0.1.0's `OpenRouterModelProvider` and `DecisionsModelProvider` catch-alls, `serves`, `baseUrl`, `baseUrlField` and `apiKey` are gone. A key is `secret("OPENROUTER_API_KEY")` inside the driver, read once when the application starts (a missing key fails the start of an application that calls the provider, naming the variable, never a value; tests script models and need none). `npx agboss check --models` asks each provider whether its models exist (OpenRouter: each model's endpoints, `[model.no-matching-endpoint]`). A provider's `fallback` chains to another provider (`A → B → C`) when its breaker is open, and the breaker is half-open once it closes. Every call is attributed: `provider` is required on `UsageRecord`, `CostLine` and the model events, so the cost report shows which provider billed what.
+There are **no built-in providers**: 0.1.0's `OpenRouterModelProvider` and `DecisionsModelProvider` catch-alls, `serves`, `baseUrl`, `baseUrlField` and `apiKey` are gone. A key is `secret("OPENROUTER_API_KEY")` inside the driver, read once when the application starts (a missing key fails the start of an application that calls the provider, naming the variable, never a value; tests script models and need none). `npx agboss gate check <trigger> --models` asks each provider whether its models exist (OpenRouter: each model's endpoints, `[model.no-matching-endpoint]`); it is a project-gate check, not part of `agboss check`, which is a pure function of the source and never touches the network. A provider's `fallback` chains to another provider (`A → B → C`) when its breaker is open, and the breaker is half-open once it closes. Every call is attributed: `provider` is required on `UsageRecord`, `CostLine` and the model events, so the cost report shows which provider billed what.
 
 ```ts title="src/model-providers/openrouter.model-provider.ts" file=src/model-providers/openrouter.model-provider.ts
 import { secret } from "@agboss/core";
@@ -34,9 +34,10 @@ import { minutes, seconds } from "@agboss/core/units";
     apiKey: secret("OPENROUTER_API_KEY"),
     routing: { ignore: ["Inceptron"] }, // OpenRouter's provider routing
   }),
-  timeout: minutes(2),
+  timeout: minutes(2), // the longest silence between two chunks
+  maxStreamDuration: minutes(5), // a streamed answer in total: required on a chat driver or transport
   cost: ModelCost.fromResponse(),
-  reasoning: Reasoning.modelDecides(),
+  reasoning: Reasoning.off(),
   promptCaching: PromptCaching.off(),
   retryPolicy: RetryPolicy.exponential({
     maxAttempts: 3,
@@ -58,6 +59,8 @@ import { minutes, seconds } from "@agboss/core/units";
 })
 export class OpenRouterModelProvider {}
 ```
+
+Spend is also bounded by what one call may produce. Every model call has an output ceiling, `maxTokens`, a whole number from 1 taken from the component's own, then `@Workflow({ defaults: { models: { maxTokens } } })`, then `@Application({ defaults: { models: { maxTokens } } })`; a model use with none is `[limits.max-tokens-required]` (`TokenLimit.ModelMax` and the built-in 8192 are gone). Thinking is bounded the same way: `Reasoning.off()` or `Reasoning.on({ budget: { tokens } })`, and `Reasoning.modelDecides()` no longer exists (`[limits.reasoning-unbounded]`). A streamed answer ends at `maxStreamDuration` however many chunks keep coming, and a component that asks its own model (a code judge or arbiter, a tool with `DecisionModel`) caps its calls with `maxModelCalls`. With those bounds `agboss check` can print for each start the worst case in seconds and in output tokens. See the [Model providers wiki page](https://github.com/agbossjs/agboss/wiki/Model-providers).
 
 ```ts title="test/openrouter.model-provider.test.ts" file=test/openrouter.model-provider.test.ts
 import { expect, it } from "vitest";
@@ -133,6 +136,7 @@ export class ExecutionBudget implements BudgetHandler {
 @Tool({
   name: "web_search",
   description: "Searches the web (a paid API)",
+  effect: "read-only",
   input: SearchQueryDto,
   output: SearchResultsDto,
   deps: [SpendRecorder],

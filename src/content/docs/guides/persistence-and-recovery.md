@@ -184,6 +184,17 @@ One lease exists per execution tree, keyed by `(tenantId, rootExecutionId)`, hel
 
 ---
 
+## How does a new version take over running executions?
+
+In 0.1.2 a deployment does not strand a paused execution, and an execution the framework cannot continue is held instead of failed.
+
+- **A build is a manifest.** `agboss build` writes `agboss.manifest.json` into the output directory: per-component source digests, the executable files with their sha256, and per workflow its `configHash`, the model slots and the rendered prompts. Where a signers root is set (`AGBOSS_SIGNERS_ROOT`), a start refuses a missing manifest or an unattested profile with `[build.*]` naming what differs, never a value. See the [Wiki's ADR-0042](https://github.com/agbossjs/agboss/wiki/ADR-0042-A-build-is-a-manifest-that-start-verifies).
+- **Resume across a deployment is a proof between two snapshots.** A paused or recovering execution is continued by another build only when the state it rests in is provably compatible: the same snapshot (a prompt edit keeps it), or no problem in the relation between the two builds' `agboss describe --json` snapshots at the node it rests at, and a `buildSequence` not below the one of the build that took it last. Otherwise the answer is refused with `ExecutionError.IncompatibleResume` (`execution.incompatible-resume`), the pause stays pending, and the workflow's `onIncompatibleResume` policy decides what the relation refuses. See the [Wiki's ADR-0043](https://github.com/agbossjs/agboss/wiki/ADR-0043-Resume-across-a-deployment-is-a-proof-between-two-snapshots).
+- **A tree that cannot be continued is held.** A required input with no value, a restored value that no longer fits its DTO, or a checkpoint no key opens holds the whole tree (`HoldReason`) and waits until someone looks: `app.listHeld`, `app.liftHold` and `app.cancelHeld`, or `agboss holds list | lift | cancel`. See the [Wiki's ADR-0040](https://github.com/agbossjs/agboss/wiki/ADR-0040-A-tree-that-cannot-be-continued-is-held-not-failed).
+- **Liveness and scale to zero.** `@Application({ deployment })` sets the liveness row's interval and TTL, for a cluster that scales to zero.
+
+---
+
 ## How do I write a storage driver of my own?
 
 A store of your own is a **storage driver**: `defineStorageDriver({ role, backend, describes, settings, providers, … })` from `@agboss/core/stores` returns what `@DatabaseStorage({ driver })` takes, with the store classes — each `extends` its contract (`ExecutionLeaseRepository`, `PausedExecutionRepository`, `RateLimitRepository`, …) — in its `providers`, as `PostgresDriver`, `MongoDriver` and `RedisDriver` do; a driver with a `migrate` is what `npx agboss migrate db` runs. Each contract includes `ping(): Promise<void>`, which `await app.checkReadiness()` calls under a 2-second timeout. Every operation stays atomic, every time value comes from the framework (a lease or fenced store reads now from its `StoreClock`, the database's time when its `source` is `Database`), and the core's contract suites (`@agboss/core/testing/contracts`: `executionLeaseContract`, `checkpointSaverContract`, …) prove it — the very cases the in-memory and SQLite stores pass. A test replaces one store of an application with `testWith(App, { services: [MyLeaseRepository] })`. A store with a hostile or hanging database fails with `StoreCallTimeoutError`; one whose outcome is unknown with `StoreOutcomeUnknownError`.

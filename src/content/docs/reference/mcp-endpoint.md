@@ -26,6 +26,7 @@ export class JobResultsDto {
 @Tool({
   name: "search_jobs",
   description: "Searches open engineering roles",
+  effect: "read-only",
   input: JobQueryDto,
   output: JobResultsDto,
 })
@@ -87,6 +88,7 @@ import { ChatWorkflowStart, JobScoutMcpEndpoint, SearchJobsTool } from "./mcp/jo
   description: "OpenRouter for the scout",
   driver: OpenRouterDriver({ apiKey: secret("OPENROUTER_API_KEY") }),
   timeout: minutes(2),
+  maxStreamDuration: minutes(5),
   cost: ModelCost.fromResponse(),
 })
 export class JobScoutModelProvider {}

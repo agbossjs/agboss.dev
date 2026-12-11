@@ -1,9 +1,9 @@
 ---
 title: "Loop 2–4: Live Evals, pass^k, Nightly Polygon & Judge Calibration"
-description: "Run Loops 2–4 of the AGBoss Verification Funnel — Fail-Fast @EvalSuite cascades, pass@k vs pass^k, Cohen's kappa calibration, and RFC 8785 Turn profiling."
+description: "Run Loops 2–4 of the AGBoss Verification Funnel — Fail-Fast @EvalSuite cascades, pass@k vs pass^k, the Judge Gate, signed baselines, Cohen's kappa calibration, and profile comparison."
 ---
 
-In the AGBoss [5-Loop Cost & Determinism Verification Funnel](/concepts/verification-funnel/), once [Loop 0 (`agboss check`) and Loop 1 (`npm test`)](/guides/testing-agents/) have verified your topology and TypeScript harness for `$0`, **Loops 2–4** evaluate live model trajectories, memory compaction survival, and production telemetry. AGBoss combines in-loop [`@Judge`](/reference/judge/) gates (code, declarative and model judges), declarative [`@EvalSuite`](/guides/evaluation-and-profiles/#principle-5-declarative-evalsuite-passk--passk-calibration--eval-ui) benchmarks (`@agboss/core/eval`), Fail-Fast `$0 → $$$` cascades, `pass@k` vs `pass^k` baseline gates (`flaky-on-baseline` quarantine), nightly `--metamorphic` and `--chaos` polygons, Cohen's $\kappa$ calibration (`agboss eval calibrate`), and two production feedback loops (`agboss golden` & [Progressive Crystallization](/concepts/progressive-crystallization/)).
+In the AGBoss [5-Loop Cost & Determinism Verification Funnel](/concepts/verification-funnel/), once [Loop 0 (`agboss check`) and Loop 1 (`npm test`)](/guides/testing-agents/) have verified your topology and TypeScript harness for `$0`, **Loops 2–4** evaluate live model trajectories, memory compaction survival, and production telemetry. AGBoss combines in-loop [`@Judge`](/reference/judge/) gates (code, declarative and model judges), declarative [`@EvalSuite`](/guides/evaluation-and-profiles/#principle-5-declarative-evalsuite-passk--passk-calibration--eval-ui) benchmarks (`@agboss/core/eval`), Fail-Fast `$0 → $$$` cascades, `pass@k` vs `pass^k` baseline gates (`flaky-on-baseline` quarantine), nightly `--metamorphic` and `--chaos` polygons, the Judge Gate that verifies a model judge before it scores anything, signed baselines, Cohen's $\kappa$ calibration (`agboss eval calibrate`), and two production feedback loops (`agboss eval mine-traces --promote-drafts` & [Progressive Crystallization](/concepts/progressive-crystallization/)).
 
 ---
 
@@ -25,7 +25,7 @@ export class EvalExecBudget implements BudgetHandler { maxSpend(): Usd { return 
 import {
   Decision,
   Judge,
-  JudgeModel,
+  JudgeDecisionModel,
   JudgeVerdict,
   Tool,
   oneOf,
@@ -65,6 +65,7 @@ export class RefusalDto {
 @Tool({
   name: "job-board-search-tool",
   description: "Searches verified engineering job boards",
+  effect: "read-only",
   input: OpeningsDto,
   output: OpeningsDto,
 })
@@ -74,7 +75,7 @@ export class JobBoardSearchTool {
   }
 }
 
-// 1. $0 deterministic code @Judge (no JudgeModel in deps) checking bracketed citation format before any LLM judge runs:
+// 1. $0 deterministic code @Judge (no judge model in deps) checking bracketed citation format before any LLM judge runs:
 @Judge({
   name: "citation-format-judge",
   description: "Checks that the reply contains at least one bracketed [source] citation",
@@ -93,13 +94,14 @@ export class CitationFormatJudge implements JudgeHandler<OpeningsDto> {
 @Judge({
   name: "answer-grounded-judge",
   description: "Verifies that every listed role is grounded and complete",
+  maxModelCalls: 2, // the model calls one judge() may make; a judge that injects a model must declare it
   model: "typesafe/jev-1.13",
   modelProvider: EvalDecisionsModelProvider,
   output: OpeningsDto,
-  deps: [JudgeModel],
+  deps: [JudgeDecisionModel],
 })
 export class AnswerGroundedJudge implements JudgeHandler<OpeningsDto> {
-  constructor(private readonly judgeModel: JudgeModel) {}
+  constructor(private readonly judgeModel: JudgeDecisionModel) {}
 
   async judge(input: JudgeInput<OpeningsDto>): Promise<JudgeVerdict> {
     const answers = await this.judgeModel.decide({
@@ -173,6 +175,7 @@ import {
   description: "OpenRouter chat models",
   driver: OpenRouterDriver({ apiKey: secret("OPENROUTER_API_KEY") }),
   timeout: minutes(2),
+  maxStreamDuration: minutes(5),
   cost: ModelCost.fromResponse(),
 })
 export class ScoutEvalModelProvider {}
@@ -237,7 +240,7 @@ workflows:
         temperature: 0
 ```
 
-A **profile** is `src/config/<name>.config.ts` or `<name>.config.yaml` next to the file `@Application` is declared in (`base.config.*` is the shared layer under every selection); it replaces 0.1.0's `profiles/<workflow>/<name>.yaml`, `profileRoot` and `schema/profile.schema.json`. `createApp(App, { profile })`, `testWith`, and `agboss run | chat | describe | check | eval | golden | compare` take the same selection — `"prod"`, `"prod,economy"` or `["prod", "economy"]`, layered left to right, a later profile winning per key (default `dev` for `createApp` and the CLI, `test` for `testWith`). A `.config.ts` exports `defineConfig({ … })` (`defaults`, `modelProviders`, `workflows` by name with `"*"` for every workflow, `budgets: { "<budget name>": { maxSpend, maxTokens } }`, the model of a `judges` / `arbiters` / `guardrails` / `piiPolicies` / `channelInterpreters` component, `memories`, `routers`, and the classes that stand in for the application's own `modelProvider`, `storage`, `channels`, `observers`, `healthChecks`); a `.config.yaml` holds constants only (no `${ENV}`, no classes). A typo, an unknown agent or a forbidden key fails closed with a `ProfileError` that names the file and the key, never a value; `agboss check` assembles the application under **every** profile of the folder.
+A **profile** is `src/config/<name>.config.ts` or `<name>.config.yaml` next to the file `@Application` is declared in (`base.config.*` is the shared layer under every selection); it replaces 0.1.0's `profiles/<workflow>/<name>.yaml`, `profileRoot` and `schema/profile.schema.json`. `createApp(App, { profile })`, `testWith`, and `agboss run | chat | describe | check | eval run` take the same selection — `"prod"`, `"prod,economy"` or `["prod", "economy"]`, layered left to right, a later profile winning per key (default `dev` for `createApp` and the CLI, `test` for `testWith`). A `.config.ts` exports `defineConfig({ … })` (`defaults`, `modelProviders`, `workflows` by name with `"*"` for every workflow, `budgets: { "<budget name>": { maxSpend, maxTokens } }`, the model of a `judges` / `arbiters` / `guardrails` / `piiPolicies` / `channelInterpreters` component, `memories`, `routers`, and the classes that stand in for the application's own `modelProvider`, `storage`, `channels`, `observers`, `healthChecks`); a `.config.yaml` holds constants only (no `${ENV}`, no classes). A typo, an unknown agent or a forbidden key fails closed with a `ProfileError` that names the file and the key, never a value; `agboss check` assembles the application under **every** profile of the folder.
 
 ```ts title="test/eval-and-judges.test.ts" file=test/eval-and-judges.test.ts
 import { expect } from "vitest";
@@ -302,11 +305,11 @@ A foundational rule of AGBoss is: **never verify with a paid language model what
 
 | Loop | Command / Runner | Latency & Cost | What It Proves |
 | :--- | :--- | :--- | :--- |
-| **[Loop 0: Compiler](/concepts/verification-funnel/#loop-0-static-proof-agboss-check---federation--0--1-second)** | `$ agboss check --federation` | `< 1s` · **`$0`** (every save) | **Object 1 (Topology & Mesh Contracts):** Path Scope dominance, outdating of stale values, LIFO saga compensations, and Agent Mesh federation schemas |
-| **[Loop 1: Deterministic Harness](/guides/testing-agents/)** | `npm test` (`testWith(App)`, `testUnit`, `VirtualClock`, VCR) | `~3s` · **`$0`** (every commit; locked by `[vcr.stale-cassette]`) | **Object 2 (Harness Code):** `@Action`, code `@Router`/`@Arbiter`, `@Tool`, `@ToolInterceptor`, `@PiiPolicy`, retries, `ModelFailure` chaos, and `{ instances: 2 }` pod leases |
-| **Loop 2: PR Smoke Gate** | `$ agboss eval run --runs 5 --baseline` | `~1 min` · **`$`** (on PR when `promptHash` / `schemaHash` changes) | **Object 3 (Model & Trajectory):** Fail-Fast cascade (`$0` `requiredTools`/`forbiddenTools`/`toolInvariant` $\to$ `$0` code `@Judge` $\to$ LLM `@Judge`), `pass^5` vs cached `--baseline` (`flaky-on-baseline` quarantine), and `eval-report.html` |
-| **Loop 3: Nightly Polygon** | `$ agboss eval run --runs 20 --metamorphic --chaos` | `~15 min` · **`$$`** (nightly on `main` / pre-release) | **Objects 3 & 4 (Trajectory & Memory):** Full 30–50+ task benchmark with pinned `vendorRouting`, `--metamorphic` paraphrase invariance, multi-turn `@Memory` survival, stale-memory override, `--chaos`, and provider drift detection |
-| **Loop 4: Production & Feedback Loops A/B** | `ExecutionRecord` $\to$ `$ agboss eval ui` / `$ agboss eval calibrate` / `agboss golden` | `24/7` · Continuous | **Loop A:** Failure taxonomy tagging, Cohen's $\kappa \ge 0.80$ judge calibration, and 1-click promotion to `golden/*.yaml`. **Loop B:** [Progressive Crystallization](/concepts/progressive-crystallization/) from paid Loop 2 back into `$0` Loop 1 |
+| **[Loop 0: Compiler](/concepts/verification-funnel/#loop-0-static-compiler-proof-agboss-check----against--0--1s)** | `$ agboss check --against` | `< 1s` · **`$0`** (every save) | **Object 1 (Topology & Mesh Contracts):** Path Scope dominance, outdating of stale values, LIFO saga compensations, and Agent Mesh federation schemas (`--against` snapshots) |
+| **[Loop 1: Deterministic Harness](/guides/testing-agents/)** | `npm test` (`testWith(App)`, `testUnit`, `VirtualClock`, VCR) | `~3s` · **`$0`** (every commit; cassettes verified by `agboss gate check`) | **Object 2 (Harness Code):** `@Action`, code `@Router`/`@Arbiter`, `@Tool`, `@ToolInterceptor`, `@PiiPolicy`, retries, `ModelFailure` chaos, and `{ instances: 2 }` pod leases |
+| **Loop 2: PR Smoke Gate** | `$ agboss eval run --affected main --tier core` (or `agboss gate run pull-request`) | `~1 min` · **`$`** (on PR, only the suites a change can have touched) | **Object 3 (Model & Trajectory):** the Judge Gate first, then the Fail-Fast cascade (`$0` `required`/`forbidden` tools and `toolInvariant` $\to$ `$0` code `@Judge` $\to$ LLM `@Judge`), `pass^k` against the suite's signed baseline (`flaky-on-baseline` quarantine, exit `5` on a regression), and `eval-report.html` |
+| **Loop 3: Nightly Polygon** | `$ agboss eval run --all --mode stability --runs 20 --chaos 0.2 --chaos-seed 42` | `~15 min` · **`$$`** (nightly on `main` / pre-release) | **Objects 3 & 4 (Trajectory & Memory):** Full 30–50+ task benchmark with pinned `vendorRouting`, metamorphic variants (`--mode stability` runs them; each declares its `relation`), multi-turn `@Memory` survival, stale-memory override, `--chaos`, and provider drift detection |
+| **Loop 4: Production & Feedback Loops A/B** | `ExecutionRecord` $\to$ `$ agboss eval mine-traces` / `$ agboss eval ui` / `$ agboss eval calibrate` | `24/7` · Continuous | **Loop A:** Failure taxonomy tagging, Cohen's $\kappa \ge 0.80$ judge calibration, and promotion of mined traces to draft cases (`--promote-drafts`) that a person signs. **Loop B:** [Progressive Crystallization](/concepts/progressive-crystallization/) from paid Loop 2 back into `$0` Loop 1 |
 
 ---
 
@@ -324,68 +327,60 @@ In AGBoss, one question-to-answer execution round is called a **`Turn`**, and a 
 
 ---
 
-## Principle 3: Scoring, calibrating & replaying with `agboss eval` and `agboss replay`
+## Principle 3: How does the 0.1.2 eval loop work? (plan, run, baseline, sign)
 
-1. **Calibrate your judge first:** Before trusting aggregate eval numbers, inspect and hand-label 20–30 recorded `Turn`s to verify that your decision judge agrees with human domain judgment.
-2. **Score unscored `Turn`s (`agboss eval score`):**
-   ```bash
-   npx agboss eval score --version 1.0.0 --limit 100
-   ```
-   Scores every unscored answered `Turn` (`P(adequate)`) and prints a summary table per `promptVersion` (total `Turn`s, scored count, mean score, and USD cost).
-3. **Replay historical tasks against a prompt edit (`agboss replay`):**
-   ```bash
-   npx agboss replay --version <old-prompt-version> --limit 100
-   ```
-   Re-runs the stored tasks from `<old-prompt-version>` against your **current** code and prompts as new threads (`replay_of` set), scores both sides, and prints the `before → after` delta on the exact same tasks. Both `eval` and `replay` run strictly inside your `@Application({ budgets })` and stop cleanly if a budget cap is reached.
+The eval loop of 0.1.2 is one path for every kind of check: a typed `@EvalSuite` with its cases, run by `agboss eval run`, gated against a **signed baseline**, with every protected item (a case, a suite policy, a judge) approved by a person's signature. The turn-by-turn scorer, replay, golden sets and the profile-comparison command of 0.1.1 are gone: their commands are unknown in 0.1.2, and a suite with a signed baseline replaces them.
+
+1. **Plan at `$0`:** `npx agboss eval plan --affected main` prints what `eval run` would do, which suites a change touched and why, the runs, variants and model judge calls, and what the baselines say they cost. `npx agboss eval status` shows where the project's evaluation stands: baselines fresh or not, what waits for a signature, drafts, caches.
+2. **Verify the judge, then score:** every model judge of the suite is run on its held-out fixtures (the **Judge Gate**, `eval-suites/judges/<judge>.fixtures.jsonl`) before any agent runs. An unreliable judge stops the run with exit `8`, and no agent is blamed. `agboss eval seed-judge <Judge>` drafts fixtures and a person approves them.
+3. **Run:** `agboss eval run` has two modes. `--mode fast-gate` (the default) stops a case at its first failed run; `--mode stability` runs every planned run and variant, so an intermittent failure shows as instability. `--tier core` runs the core cases only, `--tier full` (the default) every case; `--runs <k>` sets the k of `pass@k` / `pass^k`; `--max-spend <usd>` and `--max-tokens <n>` stop the run (exit `8`).
+4. **Gate against the baseline:** a suite that has a baseline (`eval-suites/baselines/<suite>.baseline.json`, `schemaVersion` 3 with a `core` and a `full` section) is gated by default; a regression is exit `5`. `--save-baseline` writes a new one only from a complete run in which every case passed, and refuses a baseline that got worse than the signed anchor.
+5. **Sign:** `agboss eval review` lists what waits, `agboss eval approve --key <path>` signs a batch into `eval/approvals.jsonl`, and `agboss eval surfaces` shows exactly what a signature covers. A case, a suite policy or a judge changed since its approval is `stale` until a person signs it again, so an expected answer cannot be quietly rewritten to make a failure disappear.
+6. **Skip what did not change:** `--replay-unchanged` takes a run of a one-node suite and a model judge's verdict from `.agboss/eval-cache/` when everything it rests on is unchanged; `agboss eval prune-cache` cleans the derived caches.
+
+Read [Eval Suites](https://github.com/agbossjs/agboss/wiki/Eval-Suites) and [Judges and Quality Gates](https://github.com/agbossjs/agboss/wiki/Judges-And-Quality-Gates) for the full flags and rules.
 
 ---
 
-## Principle 4: Golden sets & A/B profile comparisons (`agboss compare` & `compareProfiles`)
+## Principle 4: How do you compare profiles and variants? (`compareEvalSuite` & `eval run --profile`)
 
-A profile (`src/config/<name>.config.yaml` or `.config.ts`, above) overrides `defaults`, the `memories`, `agents`, `routers` and `prompts` of a workflow, a model provider's models, and the limits of a budget without touching TypeScript code.
+A profile (`src/config/<name>.config.yaml` or `.config.ts`, above) overrides `defaults`, the `memories`, `agents`, `routers` and `prompts` of a workflow, a model provider's models, and the limits of a budget without touching TypeScript code. To compare two profiles, run the **same signed eval suite** under each and read the two results side by side; the judges and the cases stay the same.
 
-### From the CLI (`agboss golden` & `agboss compare`)
+### From the CLI (`agboss eval run --profile`)
 
 ```bash
-# 1. Save the last 20 real tasks into a versioned golden set (golden/<workflow>/core.yaml):
-npx agboss golden add --name core --from-last 20
+# 1. Measure the base profile and keep the run artifact:
+npx agboss eval run --suite job-scout-eval-suite --runs 3 --report .artifacts/eval/base.run.json
 
-# 2. Run side-by-side evaluation of base vs candidate YAML profile:
-npx agboss compare --profiles base,scout-low-thinking --golden core
+# 2. The candidate profile, read against the first run:
+npx agboss eval run --suite job-scout-eval-suite --runs 3 --profile scout-low-thinking --baseline .artifacts/eval/base.run.json --report .artifacts/eval/low.run.json
 ```
 
-`agboss compare` runs each golden task as a fresh first-contact turn on every listed profile, computes **mean adequacy score**, runs **randomized-order pairwise A/B judging (`wins/losses/ties` vs `base`)**, and reports total cost, cost per task, `p50`/`p95` latency, and a diff of the exact settings that changed:
+Each case is compared by name (`regressed`, `improved`, `unchanged`, `flaky-on-baseline`), and the run prints pass rates, cost, tokens and latency. Each run is paid from the workflow's eval account, never from the production day.
 
-```text
-profile            | version            | mean | vs base (w/l/t) | cost    | per task | p50 s | p95 s | failed
-base               | 1.0.0              | 0.50 | baseline        | $0.0141 | $0.0071  | 30.6  | 35.8  | 0
-scout-low-thinking | 1.0.0-low-thinking | 0.62 | 1/0/1           | $0.0115 | $0.0058  | 21.7  | 33.5  | 0
-```
+### From TypeScript code (`compareEvalSuite`)
 
-### From TypeScript code (`compareProfiles`)
-
-You can also invoke `compareProfiles` programmatically inside custom benchmark scripts or Vitest evaluation suites:
+`compareEvalSuite` runs the suite once per variant, one after the other, with the application built under that variant's profile, and reads every later variant against the first:
 
 <!-- snippet-context
-declare class JobScout { settings(): import("@agboss/core").WorkflowSettings }
-declare class ChatWorkflowStart {}
+declare class JobScoutEvalApplication {}
+declare class JobScoutEvalSuite {}
 -->
 ```ts title="src/evals/compare-profiles.ts"
-import { compareProfiles } from "@agboss/core";
+import { compareEvalSuite } from "@agboss/core/eval";
 
 export async function runComparison() {
-  const comparison = await compareProfiles(JobScout, {
-    start: ChatWorkflowStart,
-    profiles: ["base", "scout-low-thinking"],
-    tasks: ["Find senior backend jobs in Europe", "Save the first two jobs"],
+  const comparison = await compareEvalSuite(JobScoutEvalApplication, JobScoutEvalSuite, {
+    variants: [
+      { name: "base" }, // the first is the baseline
+      { name: "scout-low-thinking", profile: "scout-low-thinking" },
+    ],
+    runs: 3,
   });
 
-  for (const profile of comparison.profiles) {
-    const pairwise = profile.pairwise
-      ? `${String(profile.pairwise.wins)}/${String(profile.pairwise.losses)}/${String(profile.pairwise.ties)}`
-      : "—";
+  for (const variant of comparison.variants) {
     console.log(
-      `${profile.name}: score ${String(profile.meanScore ?? "—")}, w/l/t ${pairwise}, $${profile.costPerTaskUsd.toFixed(4)}/task`,
+      `${variant.name}: $${String(variant.executionUsd)} run, $${String(variant.judgeUsd)} judges, p95 ${String(variant.latencyP95 ?? "—")} ms`,
     );
   }
 }
@@ -395,7 +390,7 @@ export async function runComparison() {
 
 ## Principle 5: Declarative `@EvalSuite`, `pass@k` / `pass^k`, Calibration & Eval UI
 
-In addition to scoring recorded `Turn`s, `@agboss/core/eval` lets you declare typed, multi-turn evaluation suites (`@EvalSuite`) with trajectory expectations (a case's `tools`: `toolCall`, `toolInvariant`) and Fail-Fast cascading judges (`EvalCascade.StopAtFirstFailure`, running `$0` code judges before model judges):
+`@agboss/core/eval` lets you declare typed, multi-turn evaluation suites (`@EvalSuite`) with trajectory expectations (a case's `tools`: `toolCall`, `toolInvariant`) and Fail-Fast cascading judges (`EvalCascade.StopAtFirstFailure`, running `$0` code judges before model judges):
 
 ```ts title="src/evals/job-scout.eval-suite.ts" file=src/evals/job-scout.eval-suite.ts
 import {
@@ -403,9 +398,11 @@ import {
   EvalSuite,
   evalCase,
   pastTurn,
+  sameRoute,
   toolCall,
   toolInvariant,
   turn,
+  variant,
 } from "@agboss/core/eval";
 import {
   AnswerGroundedJudge,
@@ -437,8 +434,8 @@ import { ScoutEvalFinish, ScoutEvalStart } from "../scout-eval.application.js";
       ],
       turns: [turn({ openings: "Find Staff TypeScript roles in Berlin" })],
       variants: [
-        turn({ openings: "List open Staff-level TypeScript engineering jobs based in Berlin" }),
-        turn({ openings: "Which Berlin companies are hiring Staff TS engineers?" }),
+        variant({ openings: "List open Staff-level TypeScript engineering jobs based in Berlin" }, sameRoute()),
+        variant({ openings: "Which Berlin companies are hiring Staff TS engineers?" }, sameRoute()),
       ],
       tools: {
         required: [toolCall(JobBoardSearchTool, { openings: "Berlin" })],
@@ -450,7 +447,7 @@ import { ScoutEvalFinish, ScoutEvalStart } from "../scout-eval.application.js";
 export class JobScoutEvalSuite {}
 ```
 
-A single-turn case may be written `input: { … }` (with its `pauses`: `answerPause(Target, decision, { actor? })` and `replyToPause(Target, reply)`), and the last turn must end as `expectedStatus` (default `Finished`). `beforeAttempt` / `afterAttempt` on the suite and the case run around every repetition. `runEvalSuite(Application, Suite, { profile?, env?, runs?, chaos?, metamorphic? })` builds the application, runs the suite and closes it; `compareEvalSuite(Application, Suite, { variants })` runs it once per variant. A model judge with no provider pinned (`@Judge`, `@EvalSuite({ modelProvider })`, `@Application`) is `[eval.judge-missing-provider]`; a judge's calls are recorded as `judgeUsd` and are not billed to the application's budgets (`EvalRunSpend` is `{ executionUsd, judgeUsd, totalUsd }`).
+A single-turn case may be written `input: { … }` (with its `pauses`: `answerPause(Target, decision, { actor? })` and `replyToPause(Target, reply)`), and the last turn must end as `expectedStatus` (default `Finished`). `beforeAttempt` / `afterAttempt` on the suite and the case run around every repetition. `runEvalSuite(Application, Suite, { profile?, env?, runs?, chaos?, metamorphic? })` builds the application, runs the suite and closes it; `compareEvalSuite(Application, Suite, { variants })` runs it once per variant; a case's `variants` are rewordings, each declaring the `relation` its run must keep to the case's own (`sameRoute()`, `sameDecision()`, `mustClarify()`, `expectedRoute(Target)`, `expectedFinish(Finish)`, `customRelation(check)`). A model judge with no provider pinned (`@Judge`, `@EvalSuite({ modelProvider })`, `@Application`) is `[eval.judge-missing-provider]`; a judge's calls are recorded as `judgeUsd` and are not billed to the application's budgets (`EvalRunSpend` is `{ executionUsd, judgeUsd, totalUsd }`).
 
 ### Multi-Run Reliability (`pass@k` vs `pass^k`), Regression Gates & Calibration
 
@@ -458,8 +455,8 @@ A single-turn case may be written `input: { … }` (with its `pauses`: `answerPa
 # 1. Run an @EvalSuite across k=5 trials per case and export JSON + static HTML report:
 npx agboss eval run --suite job-scout-eval-suite --runs 5 --report .artifacts/eval/pr.json --html .artifacts/eval/report.html
 
-# 2. Gate CI against the main branch baseline (exit code 5 on regression; flaky-on-baseline cases are quarantined):
-npx agboss eval run --suite job-scout-eval-suite --runs 5 --baseline .artifacts/eval/main.json --fail-on-regression
+# 2. Gate CI against the suite's signed baseline (exit code 5 on regression; flaky-on-baseline cases are quarantined):
+npx agboss eval run --suite job-scout-eval-suite --runs 5 --mode stability --baseline .artifacts/eval/main.json
 
 # 3. Re-render a saved EvalRunReport artifact into a standalone HTML page without calling any models:
 npx agboss eval show .artifacts/eval/pr.json --html .artifacts/eval/report.html
@@ -467,13 +464,14 @@ npx agboss eval show .artifacts/eval/pr.json --html .artifacts/eval/report.html
 # 4. Verify judge agreement with human labels (pairwise Cohen's kappa & confusion matrix):
 npx agboss eval calibrate --report .artifacts/eval/pr.json --labels eval/labels/job-scout-eval-suite.jsonl
 
-# 5. Run chaos fault injection (429s, timeouts, truncated tool JSON) and metamorphic paraphrase checks:
+# 5. Run chaos fault injection (429s, timeouts, truncated answers) and metamorphic variants:
 npx agboss eval run --suite job-scout-eval-suite --chaos 0.3 --chaos-seed 42 --metamorphic
 
 # 6. Promote a stored production ExecutionRecord into a typed @EvalSuite case (Loop 5):
 npx agboss generate eval-case refund-edge-eval-case --suite job-scout-eval-suite --from-execution exec-9102
 
-# 7. Export stored ExecutionRecords to JSONL for offline analysis or AGBoss Mesh Hub:
+# 7. Mine kept executions at $0 into draft cases (a person signs them, drafts gate nothing), or export them to JSONL for offline analysis or AGBoss Mesh Hub:
+npx agboss eval mine-traces --all-tenants --promote-drafts --suite job-scout-eval-suite
 npx agboss executions export --all-tenants --out .artifacts/records.jsonl
 
 # 8. Open the local interactive Eval UI workbench (trajectory inspector, failure taxonomy tagging & live kappa labeling):
@@ -483,10 +481,10 @@ npx agboss eval ui --dir .artifacts/eval
 | Capability | How It Works |
 | :--- | :--- |
 | **`pass@k` vs `pass^k` (`--runs <k>`)** | `pass@k` measures whether a case passed **at least once** in $k$ trials (capability); `pass^k` measures whether it passed **all $k$ of $k$ trials** (production reliability). High `pass@k` (`1.00`) paired with low `pass^k` (`< 0.80`) marks the case `unstable` and flags the step as a **Progressive Crystallization candidate**. |
-| **Baseline Regression Gate (`--baseline --fail-on-regression`)** | Compares every case against a baseline report JSON (`exit code 5` on new failures). Any case whose baseline had `0 < pass^k < 1` is marked `flaky-on-baseline` (`CaseComparison.FlakyOnBaseline`) and quarantined so baseline noise never blocks unrelated pull requests. |
+| **Baseline Regression Gate (`--baseline`, `--save-baseline`)** | Compares every case against the suite's baseline (or the report JSON you name) and exits `5` on a new failure; a suite that has a baseline is gated by default (`--no-baseline` skips it). Any case whose baseline had `0 < pass^k < 1` is marked `flaky-on-baseline` (`CaseComparison.FlakyOnBaseline`) and quarantined so baseline noise never blocks unrelated pull requests. |
 | **Judge Calibration (`eval calibrate` & Cohen's $\kappa$)** | Computes pairwise **Cohen's kappa ($\kappa$)**, a confusion matrix (`TP`, `FP`, `TN`, `FN`), disagreements, and per-metric rubrics between each `@Judge` and human `EvalLabel` JSONL annotations (`eval/labels/<suite>.jsonl`). Also warns with `[judge.same-model-family]` when a model judge shares the evaluated agent's model family. |
-| **Chaos (`--chaos <rate> --chaos-seed <n>`) & Metamorphic (`--metamorphic`)** | `--chaos` injects transient provider faults (`429`, timeouts, truncated answers) below `ProviderFetch` to verify retry and `.onError()` resilience; `--metamorphic` runs case `variants` and verifies that the tool-call trajectory (`metamorphic` check) remains invariant across prompt rewordings. |
-| **Production Flywheel (`generate eval-case --from-execution` & `executions export`)** | Reads an `ExecutionRecord` from `ExecutionHistoryRepository` (`SqliteExecutionHistoryRepository`), turns its conversation history, input, and required tool calls into a typed `evalCase(...)` in your `@EvalSuite`, and exports JSONL records (`agboss executions export`) for offline auditing and `agboss hub`. |
+| **Chaos (`--chaos <rate> --chaos-seed <n>`) & Metamorphic (`--metamorphic`)** | `--chaos` injects transient provider faults (`429`, timeouts, truncated answers) below `ProviderFetch` to verify retry and `.onError()` resilience; `--metamorphic` runs case `variants` and verifies that each reworded run keeps the `relation` the variant declares; it is on by default with `--mode stability`. |
+| **Production Flywheel (`eval mine-traces --promote-drafts`, `generate eval-case --from-execution` & `executions export`)** | Reads an `ExecutionRecord` from `ExecutionHistoryRepository` (`SqliteExecutionHistoryRepository`), turns its conversation history, input, and required tool calls into a typed `evalCase(...)` in your `@EvalSuite`, and exports JSONL records (`agboss executions export`) for offline auditing and `agboss hub`. |
 | **HTML Report (`eval show --html`) & Interactive Workbench (`eval ui`)** | Generates a self-contained single-file HTML report for CI artifacts (`eval run --html` or `eval show <run.json> --html`), or launches a local web workbench (`127.0.0.1`) to inspect multi-turn trajectories, tag failure modes, label runs with live $\kappa$ recalculation, and promote production traces into `@EvalSuite` cases. |
 
 ---

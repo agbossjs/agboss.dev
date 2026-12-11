@@ -8,7 +8,7 @@ The `@Agent` decorator defines an LLM-powered workflow node (`agents/*.agent.ts`
 ## Complete `@Agent` example with all capabilities
 
 ```ts title="src/agents/offer-reviewer.agent.ts" file=src/agents/offer-reviewer.agent.ts
-import { Agent, TokenLimit, historyOf, oneOf } from "@agboss/core";
+import { Agent, historyOf, oneOf } from "@agboss/core";
 import {
   CacheRetention,
   CachedPart,
@@ -50,8 +50,8 @@ import {
   judges: [GroundedOfferJudge],
   executionLimits: { maxRetries: 2, maxToolCalls: 6, maxVisits: 4 },
   temperature: 0.1,
-  maxTokens: TokenLimit.ModelMax,
-  reasoning: Reasoning.on({ effort: ReasoningEffort.Medium }),
+  maxTokens: 8192, // the output ceiling, thinking included; otherwise defaults.models.maxTokens of the workflow or application
+  reasoning: Reasoning.on({ budget: { tokens: 2048 }, effort: ReasoningEffort.Medium }), // thinking always has a budget
   cache: PromptCaching.on({
     retention: CacheRetention.FiveMinutes,
     cachedParts: [CachedPart.SystemPrompt, CachedPart.Tools, CachedPart.History],
@@ -199,6 +199,7 @@ import {
   description: "OpenRouter for the agents of this page",
   driver: OpenRouterDriver({ apiKey: secret("OPENROUTER_API_KEY") }),
   timeout: minutes(2),
+  maxStreamDuration: minutes(5),
   cost: ModelCost.fromResponse(),
 })
 export class AgModelProvider {}
@@ -214,6 +215,7 @@ export class OfferMemory {}
 @Tool({
   name: "search_jobs",
   description: "Searches open roles",
+  effect: "read-only",
   input: CandidateInputDto,
   output: OfferDraftDto,
 })
@@ -240,6 +242,7 @@ export class CompensationMcpServer extends McpServerClient<typeof serverTools> {
 @Tool({
   name: "fetch_salary_band",
   description: "Fetches salary band from MCP",
+  effect: "read-only",
   input: CandidateInputDto,
   output: OfferDraftDto,
   deps: [CompensationMcpServer],
@@ -335,10 +338,10 @@ Every `@Agent` class name ends with `Agent` and its `name` option ends with `-ag
 | `judges` | `readonly Class[]` | No | `@Judge` classes that verify the agent's reply and trigger self-correction retries on failure. |
 | `executionLimits` | `AgentExecutionLimits` | No | `{ maxRetries, maxToolCalls, maxModelCalls, maxVisits }`: self-correction retries when a `@Judge` rejects or the answer is invalid, tool calls and model calls within one visit, and the times an execution may visit the agent (`LimitError.Visits`). The flat `maxRetries`, `maxToolCalls` and `maxVisits` of 0.1.0 are gone. |
 | `memory` | `Class` | No | The [`@Memory`](/reference/memory/) of this agent: its window and summaries (overrides the workflow's); `NoMemory` sees no earlier turn. |
-| `reasoning` | `Reasoning` | No | Reasoning effort: `Reasoning.off()`, `Reasoning.on({ effort: ReasoningEffort.Low \| Medium \| High })`, or `Reasoning.modelDecides()`. |
+| `reasoning` | `Reasoning` | No | Thinking, always bounded: `Reasoning.off()` or `Reasoning.on({ budget: { tokens }, effort? })` with a whole budget from 1 (`effort`: `ReasoningEffort.Minimal \| Low \| Medium \| High \| ExtraHigh`, where the model takes both). `Reasoning.modelDecides()` is gone; a reasoning with no budget is `[limits.reasoning-unbounded]`. |
 | `cache` | `CacheSetting` | No | Prompt caching policy (`PromptCaching.off()` or `PromptCaching.on({ retention, cachedParts, key })`; `whereSupported` is gone). |
 | `temperature` | `number` | No | Sampling temperature (`0` by default). |
-| `maxTokens` | `number \| TokenLimit` | No | Maximum completion tokens (`8192` by default, or `TokenLimit.ModelMax`). |
+| `maxTokens` | `number` | Here or in the cascade | Output ceiling of every model call of the agent, a whole number from 1 (the thinking budget is inside it). Left out it comes from `@Workflow({ defaults: { models: { maxTokens } } })`, then `@Application({ defaults: { models: { maxTokens } } })`; none anywhere is `[limits.max-tokens-required]` naming the agent, a value that is no whole number from 1 `[limits.max-tokens-invalid]`. `TokenLimit.ModelMax` and the built-in `8192` are gone. |
 | `files` | `ModelFiles` | No | Which files of the thread reach this agent's model and how (views); bounded by the workflow's `@FilePolicy`. |
 | `piiPolicies` | `readonly Class[]` | No | Additional `@PiiPolicy` classes applied to this agent's model and tool calls. |
 | `excludePiiPolicies` | `readonly Class[]` | No | Application or workflow `@PiiPolicy` classes explicitly exempted for this agent. |
@@ -354,6 +357,6 @@ Every `@Agent` class name ends with `Agent` and its `name` option ends with `-ag
 | :--- | :--- | :--- |
 | `oneOf(DtoA, DtoB)`, `listOf(Dto)`, `optional(Dto)`, `historyOf(Dto, { maxPrevious })` | `"@agboss/core"` | Declares union output variants, list outputs, optional inputs, and bounded loop histories. |
 | `inline`, `PromptSource` | `"@agboss/core"` | The forms of a `prompt`. |
-| `Reasoning` & `PromptCaching` | `"@agboss/core/models"` | Configures reasoning effort (`Reasoning.on({ effort })`) and prompt caching (`PromptCaching.on({ … })`). |
+| `Reasoning` & `PromptCaching` | `"@agboss/core/models"` | Configures bounded thinking (`Reasoning.on({ budget: { tokens } })`) and prompt caching (`PromptCaching.on({ … })`). |
 | `LimitError.Visits` | `"@agboss/core"` | Thrown before the model call when an agent exceeds `executionLimits.maxVisits` in a review loop; catchable via `.onError()`. |
 | `mockModel(AgentClass)` & `replyWith(Dto, value)` | `"@agboss/core/testing"` | Scripts deterministic agent responses, tool calls (`callTool`), and simulated latency (`waitFor`) in `testWith()` tests. |

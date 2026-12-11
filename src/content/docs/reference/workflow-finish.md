@@ -19,6 +19,7 @@ import {
   type OutputOf,
 } from "@agboss/core";
 import { Integer, Text, WorkflowFinishTextDto } from "@agboss/core/dto";
+import { seconds } from "@agboss/core/units";
 
 export class OfferDraftDto {
   @Text({ prompt: "Final approved offer letter text" })
@@ -56,6 +57,8 @@ export class ChatReplyWorkflowFinish {}
 @Action({
   name: "offer-summary-action",
   description: "Assembles the final offer summary from the approved draft and quorum verdicts",
+  effect: "read-only",
+  timeout: seconds(30),
   input: {
     draft: OfferDraftDto,
     verdicts: listOf(AuditVerdictDto),

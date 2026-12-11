@@ -3,7 +3,7 @@ title: "Examples: 7 Verified Applications (01–07), flow-patterns & 08-job-scou
 description: Explore the 7 standalone verified examples in agbossjs/agboss-examples (01–07) alongside examples/flow-patterns in agbossjs/agboss and 08-job-scout in agbossjs/agboss-examples.
 ---
 
-> **Version note:** the code on the pages of this site is compiled against `@agboss/core@0.1.1` by `check:docs`. The example repositories linked below were verified on `0.1.0` and are moved to `0.1.1` in their own repositories, so their file names, decorators and flow forms may still read as `0.1.0` until that lands; this page describes them in `0.1.1` terms.
+> **Version note:** the code on the pages of this site is compiled against `@agboss/core@0.1.2` by `check:docs`. The example repositories linked below were verified on `0.1.1` and are moved to `0.1.2` in their own repositories (their `package.json` and scripts, such as the `--strict` option of `check`, may still read as `0.1.1`); this page describes them in `0.1.2` terms.
 
 AGBoss provides three complementary repositories of runnable, CI-verified examples so you can prove compile-time and runtime guarantees in seconds for `$0` and inspect production-grade reference architectures.
 
@@ -22,7 +22,7 @@ AGBoss provides three complementary repositories of runnable, CI-verified exampl
 | **[`03-support-refund-desk`](https://github.com/agbossjs/agboss-examples/tree/main/03-support-refund-desk)** | **PII roundtrip, tool interception, in-memory BM25 RAG, compaction & 5-layer evals:** Reversible HMAC `@PiiPolicy` (`replaceWithToken`, `revealPii: true`, `PiiError.Refused`), `@ToolInterceptor` (`replyToModel`, `block`), `@InputGuardrail` (a code guardrail), `@OutputGuardrail`, `InMemoryKnowledgeIndexService` + `RefundPolicyRetriever` (`@Rag`), `PolicyAwareMemory`, and `@EvalSuite` with compact git-tracked `eval/baseline/main-baseline.json` and `agboss eval calibrate` (Cohen's $\kappa$). | `@PiiPolicy`, `@ToolInterceptor`, `@InputGuardrail`, `@OutputGuardrail`, `@Rag`, `@Memory`, `@EvalSuite`, `agboss eval` |
 | **[`04-travel-booking-saga`](https://github.com/agbossjs/agboss-examples/tree/main/04-travel-booking-saga)** | **Transactional LIFO sagas, idempotency, quorums, closed approval messages & HTTP server:** Reverse-order LIFO compensation across `payment-saga`, `budget-saga`, `quorum-saga` (`.joinQuorum({ min: 2, max: 2 })`), and `hitl-hold-saga` (`onPauseClosed()`, `PauseError.Closed`), idempotent external ledgers (`step.idempotencyKey`), SQLite WAL crash recovery, and `src/http/server.ts`. | `@Action({ compensateWith, committedBy })`, `.inParallel([…]).join().arbitratedBy().joinQuorum()`, `@ToolApproval`, `@Channel` |
 | **[`05-cluster-work-stealing`](https://github.com/agbossjs/agboss-examples/tree/main/05-cluster-work-stealing)** | **Distributed scheduling, 30s leases, fencing & backpressure:** Parent `CoordinatorWorkflow` fans out `ChunkWorkerWorkflow` with `ChildPlacement.AnyWorker` over the shared child queue, runs bounded recursive workflows (`maxDepth: 2`), enforces 30s SQLite leases & fencing (`ExecutionLeaseLostError`), `maxConcurrentSteps: 2` backpressure (`isBusy`), `@HealthCheck`, and `ExecutionError.IncompatibleResume`. | `ChildPlacement.AnyWorker`, `@DatabaseStorage`, `toWorkflow(() => Self)`, `@HealthCheck` |
-| **[`06-enterprise-agent-mesh`](https://github.com/agbossjs/agboss-examples/tree/main/06-enterprise-agent-mesh)** | **3-service A2A + MCP mesh, Ed25519 envelopes, loop guard & federation Blast Radius:** Connects `apps/1-order-gateway`, `apps/2-billing-a2a` (`@A2AEndpoint`), and `apps/3-catalog-mcp` (`@McpEndpoint`) with Ed25519-signed mesh envelopes, `LimitError.MeshLoop` / `LimitError.Hops`, MCP `_meta.callId` deduplication, and `agboss check --federation` (`federation/`). | `@A2AEndpoint`, `@A2AAgent`, `@McpEndpoint`, `@Mesh`, `agboss check --federation`, `agboss hub` |
+| **[`06-enterprise-agent-mesh`](https://github.com/agbossjs/agboss-examples/tree/main/06-enterprise-agent-mesh)** | **3-service A2A + MCP mesh, Ed25519 envelopes, loop guard & federation Blast Radius:** Connects `apps/1-order-gateway`, `apps/2-billing-a2a` (`@A2AEndpoint`), and `apps/3-catalog-mcp` (`@McpEndpoint`) with Ed25519-signed mesh envelopes, `LimitError.MeshLoop` / `LimitError.Hops`, MCP `_meta.callId` deduplication, and `agboss check --against` (`federation/`). | `@A2AEndpoint`, `@A2AAgent`, `@McpEndpoint`, `@Mesh`, `agboss check --against`, `agboss hub` |
 | **[`07-langgraph-migration`](https://github.com/agbossjs/agboss-examples/tree/main/07-langgraph-migration)** | **Side-by-side comparison (`before-langgraph/` vs `after-agboss/`):** Compares a raw 15-field LangGraph `Annotation.Root` God State (`before-langgraph/support.graph.ts`) with the migrated AGBoss implementation (`after-agboss/src/` + `after-agboss/tests/`) using 10 narrow `@Dto`s, model and code `@Router`s, bounded `.inParallel([…])`, idempotent `@Action`, typed `@Channel`, and co-located `.prompt.md` files. | `@Dto`, `@Router`, `.toOneOf([…])`, `.inParallel([…])`, `@Action`, `@Channel`, `13-migrating-from-langgraph.md` |
 
 ### Canonical Project Layout (`1 class = 1 file` & Symmetric `tests/`)
@@ -45,7 +45,7 @@ In [`02-path-scope-proof`](https://github.com/agbossjs/agboss-examples/tree/main
 
 ## Detailed Guide to All 7 Standalone Examples (`01–07`)
 
-> **Setup (`v0.1.1`):** `@agboss/core@0.1.1` and `@agboss/cli@0.1.1` are published on `registry.npmjs.org`. Run `npm install` inside any example directory (or `node ./scripts/install-published.mjs --live-registry --version 0.1.1` from the [`agbossjs/agboss-examples`](https://github.com/agbossjs/agboss-examples) repository root) before running per-project commands.
+> **Setup (`v0.1.2`):** `@agboss/core@0.1.2` and `@agboss/cli@0.1.2` are published on `registry.npmjs.org`. Run `npm install` inside any example directory (or `node ./scripts/install-published.mjs --live-registry --version 0.1.2` from the [`agbossjs/agboss-examples`](https://github.com/agbossjs/agboss-examples) repository root) before running per-project commands.
 
 ### 1. [`01-hello-agboss`](https://github.com/agbossjs/agboss-examples/tree/main/01-hello-agboss) — Starter, Constructor DI, Budgets & HTTP Server (`P0`)
 
@@ -106,7 +106,7 @@ In [`02-path-scope-proof`](https://github.com/agbossjs/agboss-examples/tree/main
 - **Problem statement:** Multi-step workflows that reserve flights, book hotels, and charge cards leave orphaned reservations when a downstream step fails, a budget limit triggers, a user cancels a paused approval, or a process crashes mid-flight.
 - **Architecture overview:** Four workflows in `TravelBookingSagaApplication` (`PaymentSagaWorkflow`, `BudgetSagaWorkflow`, `HitlHoldSagaWorkflow`, and `QuorumSagaWorkflow`) backed by a `@DatabaseStorage` on SQLite.
 - **Main mechanisms demonstrated:** `@Action({ compensateWith, committedBy })`, `step.idempotencyKey` deduplication, automatic reverse-order (LIFO) compensation on step failure / `LimitError.Budget` / `app.cancel()`, two-phase `@ToolApproval` + `@Channel` (`onPauseClosed` on cancel, `PauseError.Closed` on late resume), `.inParallel([…]).join().arbitratedBy(QuorumVoteArbiter).joinQuorum({ min: 2, max: 2 })`, and SQLite crash recovery.
-- **Representative code:** `@Action({ name: "reserve-flight-action", input: TravelRequestDto, output: FlightReservationDto, compensateWith: ReleaseFlightAction, committedBy: IssueFinalItineraryAction })`
+- **Representative code:** `@Action({ name: "reserve-flight-action", effect: "at-least-once", reason: "the service takes the call's idempotency key, so a repeat is one effect", timeout: seconds(30), input: TravelRequestDto, output: FlightReservationDto, compensateWith: ReleaseFlightAction, committedBy: IssueFinalItineraryAction })`
 - **Quickstart commands:**
   ```bash
   cd 04-travel-booking-saga
@@ -141,17 +141,17 @@ In [`02-path-scope-proof`](https://github.com/agbossjs/agboss-examples/tree/main
 
 - **Problem statement:** When independent microservices expose agents (`A2A`) and tools (`MCP`), untyped payloads, missing authentication, circular cross-service loops, duplicate retries, and breaking schema changes cause cascading outages.
 - **Architecture overview:** Three separate AGBoss applications in one workspace — `apps/1-order-gateway` (`TriageGatewayApplication`), `apps/2-billing-a2a` (`BillingApplication` exposing `@A2AEndpoint`), and `apps/3-catalog-mcp` (`CatalogApplication` exposing `@McpEndpoint`).
-- **Main mechanisms demonstrated:** `@A2AEndpoint` + `a2aHttpListener(app, { endpoint, authenticator })`, `@A2AAgent`, `@McpEndpoint` + `@McpServer`, Ed25519-signed mesh envelope propagation (`origin`, `budget.remaining`, `deadline.remaining`, `callChain`), `LimitError.MeshLoop` / `LimitError.Hops`, mesh request deduplication, `agboss check --federation`, and `agboss hub`.
+- **Main mechanisms demonstrated:** `@A2AEndpoint` + `a2aHttpListener(app, { endpoint, authenticator })`, `@A2AAgent`, `@McpEndpoint` + `@McpServer`, Ed25519-signed mesh envelope propagation (`origin`, `budget.remaining`, `deadline.remaining`, `callChain`), `LimitError.MeshLoop` / `LimitError.Hops`, mesh request deduplication, `agboss check --against`, and `agboss hub`.
 - **Representative code:** `@A2AAgent({ name: "remote-billing-agent", description: "Calls Billing service over A2A", target: "billing-application/billing-workflow", url: "billingA2aUrl", input: BillingInquiryDto, output: BillingResolutionDto, price: usd(0.05) })`
 - **Quickstart commands:**
   ```bash
   cd 06-enterprise-agent-mesh
   npm run check && npm test && npx tsx apps/1-order-gateway/src/demo.ts
   ```
-- **Expected proof output:** `npx tsx apps/1-order-gateway/src/demo.ts` boots the A2A + MCP services on loopback HTTP ports and prints JSON confirming `a2aResolution.creditedUsd: 45`, `federationProof.compatibleOk: true`, `federationProof.breakingExitCode: 3`, and `federationProof.breakingCodes: ["federation.incompatible-schema", "federation.missing-target"]`.
-- **Failure scenarios tested:** Unauthenticated A2A caller rejection (`A2AError.CallerRejected`), cross-service call-chain cycle (`LimitError.MeshLoop`), hop limit exhaustion (`LimitError.Hops`), and breaking cross-service contract drift caught by `agboss check --federation`.
+- **Expected proof output:** `npx tsx apps/1-order-gateway/src/demo.ts` boots the A2A + MCP services on loopback HTTP ports and prints JSON confirming `a2aResolution.creditedUsd: 45`, `federationProof.compatibleOk: true`, `federationProof.breakingExitCode: 6`, and `federationProof.breakingCodes: ["federation.incompatible-schema", "federation.missing-target"]`.
+- **Failure scenarios tested:** Unauthenticated A2A caller rejection (`A2AError.CallerRejected`), cross-service call-chain cycle (`LimitError.MeshLoop`), hop limit exhaustion (`LimitError.Hops`), and breaking cross-service contract drift caught by `agboss check --against`.
 - **Guarantee boundary:**
-  - *Verified:* Cross-service contract verification (`agboss check --federation`), Ed25519 JWS mesh envelope verification, loop/hop guards, and MCP/A2A request deduplication.
+  - *Verified:* Cross-service contract verification (`agboss check --against`), Ed25519 JWS mesh envelope verification, loop/hop guards, and MCP/A2A request deduplication.
   - *Not verified:* External service mesh mTLS/ingress infrastructure or non-AGBoss third-party A2A implementations.
 - **Repository directory:** [`agbossjs/agboss-examples/06-enterprise-agent-mesh`](https://github.com/agbossjs/agboss-examples/tree/main/06-enterprise-agent-mesh)
 

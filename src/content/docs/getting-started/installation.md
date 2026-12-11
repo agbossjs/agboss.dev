@@ -1,11 +1,11 @@
 ---
 title: Installation
-description: "Install the AGBoss TypeScript runtime (@agboss/core) and static compiler (@agboss/cli) in a new or existing Node.js 22.13+ project with auto-synced AI coding skills."
+description: "Install the AGBoss TypeScript runtime (@agboss/core) and static compiler (@agboss/cli) in a new or existing Node.js 22.16+ project with auto-synced AI coding skills."
 ---
 
 Installing AGBoss gives you the lightweight production runtime (`@agboss/core`), focused subpath entries (`@agboss/core/dto`, `@agboss/core/units`, `@agboss/core/models`, `@agboss/core/testing`, `@agboss/core/eval`, `@agboss/core/mcp`, `@agboss/core/rag`, `@agboss/core/a2a`, `@agboss/core/stores`, `@agboss/core/eslint`), 13 bundled AI coding-agent reference modules (`node_modules/@agboss/core/skills/agboss/`), and the `@agboss/cli` static compiler and developer toolkit (`agboss` / `agb`). Importing `@agboss/core` has zero side effects: tracing, MCP, and SQLite load only when an application uses them.
 
-> **Current Release (`v0.1.1`):** `@agboss/core@0.1.1` and `@agboss/cli@0.1.1` are published on the public npm registry (`registry.npmjs.org`). Scaffold a new project with `npx --yes --package=@agboss/cli agboss create my-app` or explore the 7 verified architecture examples in [`agbossjs/agboss-examples`](https://github.com/agbossjs/agboss-examples).
+> **Current Release (`v0.1.2`):** `@agboss/core@0.1.2` and `@agboss/cli@0.1.2` are published on the public npm registry (`registry.npmjs.org`), together with `@agboss/langfuse`, `@agboss/postgres`, `@agboss/mongodb` and `@agboss/redis` at the same version. Scaffold a new project with `npx --yes --package=@agboss/cli agboss create my-app` or explore the 7 verified architecture examples in [`agbossjs/agboss-examples`](https://github.com/agbossjs/agboss-examples).
 
 ## Option 1: Create a new project (`npx --yes --package=@agboss/cli agboss create my-app`)
 
@@ -22,7 +22,7 @@ What happens when you run these three commands:
 1. **Pre-wired `package.json` (`@agboss/core` + `@agboss/cli`):** `npx --yes --package=@agboss/cli agboss create my-app` creates a ready-to-run TypeScript project where `package.json` already places `@agboss/core` in `dependencies` and `@agboss/cli` in `devDependencies`, alongside committed `AGENTS.md` and `CLAUDE.md` (`@AGENTS.md`) files.
 2. **Automatic `postinstall` compilation & skill unpacking:** When you run `npm install`, the `"postinstall": "npm run types"` hook automatically executes `agboss check`, which:
    - Generates **`.agboss/types.d.ts`** so TypeScript immediately knows the Path Scope input of every node (`Tracked<Dto, Producer>`), `app.execute`, and test scripts.
-   - Unpacks **13 version-matched reference guides** into `.claude/skills/agboss/` (`SKILL.md` + `references/01..13`, including `13-migrating-from-langgraph.md`) so Claude Code, Cursor, Codex, Windsurf, and Copilot write idiomatic AGBoss v2 code from the first prompt.
+   - Unpacks the **version-matched skills of the bundle** (`agboss` with `SKILL.md` + `references/01..13`, including `13-migrating-from-langgraph.md`, `agboss-pipeline` and `agboss-evolve`) into `.agents/skills/<name>/`, linked from `.claude/skills/<name>`, so Claude Code, Cursor, Codex, Windsurf, and Copilot write idiomatic AGBoss v2 code from the first prompt.
 3. **Interactive or non-interactive scaffolding:** Pass `--yes` and component flags directly in scripts or CI:
 
 ```bash
@@ -55,7 +55,7 @@ export default [
 
 ## Option 2: Add AGBoss to an existing project (why there are two packages)
 
-To add AGBoss to an existing Node.js 22.13+ service or monorepo, install the runtime and the CLI in three steps:
+To add AGBoss to an existing Node.js 22.16+ service or monorepo, install the runtime and the CLI in three steps:
 
 ```bash
 npm install @agboss/core
@@ -80,7 +80,7 @@ npx agboss g openapi pets --url ./pets.yaml --workflow support-desk-workflow --a
 
 ## How do I verify my installation?
 
-Run `agboss check` to generate `.agboss/types.d.ts`, sync the 13 reference modules in `.claude/skills/agboss/`, and statically verify every flow path, DTO handoff, `defineEnv` variable, and prompt file offline without making any LLM calls:
+Run `agboss check` to generate `.agboss/types.d.ts`, sync the bundled skills into `.agents/skills/`, and statically verify every flow path, DTO handoff, `defineEnv` variable, and prompt file offline without making any LLM calls:
 
 ```bash
 npx agboss check

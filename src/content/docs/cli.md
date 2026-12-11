@@ -1,22 +1,22 @@
 ---
 title: CLI Reference
-description: Complete reference for the agboss CLI (@agboss/cli) — project scaffolding, component generators, static flow checking, interactive chat, and evaluation.
+description: Complete reference for the agboss CLI (@agboss/cli) — project scaffolding, component generators, the language check, the project gate, interactive chat, and evaluation.
 ---
 
-The [`@agboss/cli`](https://www.npmjs.com/package/@agboss/cli) package (paired with the [`@agboss/core`](https://www.npmjs.com/package/@agboss/core) runtime) provides the `agboss` command-line interface (short alias `agb`) for scaffolding projects (`agboss create`), generating and wiring components (`agboss generate`), generating `.agboss/types.d.ts` and checking assembly rules (`agboss check`), inspecting workflows (`agboss describe`), running interactive or one-shot turns (`agboss chat`, `agboss run`), and evaluating prompt profiles (`agboss eval`, `agboss compare`).
+The [`@agboss/cli`](https://www.npmjs.com/package/@agboss/cli) package (paired with the [`@agboss/core`](https://www.npmjs.com/package/@agboss/core) runtime) provides the `agboss` command-line interface (short alias `agb`) for scaffolding projects (`agboss create`), generating and wiring components (`agboss generate`), generating `.agboss/types.d.ts` and checking the language (`agboss check`), the project gate (`agboss gate`), inspecting workflows (`agboss describe`), running interactive or one-shot turns (`agboss chat`, `agboss run`), and evaluating the application with signed baselines (`agboss eval`).
 
 ## How to scaffold projects and generate components
 
-Create a new project interactively or via flags in CI with `npm exec --yes --package=@agboss/cli@0.1.1 -- agboss create` (short alias `agb c`):
+Create a new project interactively or via flags in CI with `npm exec --yes --package=@agboss/cli@0.1.2 -- agboss create` (short alias `agb c`):
 
 ```bash
-npm exec --yes --package=@agboss/cli@0.1.1 -- agboss create my-app
+npm exec --yes --package=@agboss/cli@0.1.2 -- agboss create my-app
 cd my-app
 npm install
-npm exec --yes --package=@agboss/cli@0.1.1 -- agboss c support-desk --yes --agents "triage:Sorts requests,answerer:Answers questions" --tools "answerer:search_orders" --mcp filesystem:/path/to/docs --rag notes --skip-install
+npm exec --yes --package=@agboss/cli@0.1.2 -- agboss c support-desk --yes --agents "triage:Sorts requests,answerer:Answers questions" --tools "answerer:search_orders" --mcp filesystem:/path/to/docs --rag notes --skip-install
 ```
 
-Generate components into an existing workflow module with `agboss generate` (alias `agboss g`) using their full names (including kind suffix) or single-letter/short kind aliases (`a` = `agent`, `r` = `router`, `t` = `tool`, `ar` = `arbiter`, `m` = `mcp`, `oa` = `openapi`, `w` = `workflow`, `ec` = `eval-case`). The CLI enforces a strict **`1 class = 1 file`** layout, placing each `@Workflow` in `src/workflows/<workflow-name>/` alongside its `@WorkflowStart` and `@WorkflowFinish` files, prompt-capable components (`@Agent`, `@Router`, `@Judge`, `@Arbiter`, `@Compaction`, `@InputGuardrail` / `@OutputGuardrail`, `@ReplyInterpreter`) in their own component subdirectory (`src/<kind-plural>/<name>/<name>.<kind>.ts` + `<name>.prompt.md`), and all DTOs flat in `src/dto/<name>.dto.ts`:
+Generate components into an existing workflow module with `agboss generate` (alias `agboss g`) using their full names (including kind suffix) or single-letter/short kind aliases (`a` = `agent`, `r` = `router`, `t` = `tool`, `ar` = `arbiter`, `m` = `mcp`, `oa` = `openapi`, `w` = `workflow`, `ec` = `eval-case`; also `action`, `service`, `channel`, `guardrail`, `pii-policy`, `judge` and `eval-suite`, and `agboss g test --missing` for draft tests). The CLI enforces a strict **`1 class = 1 file`** layout, placing each `@Workflow` in `src/workflows/<workflow-name>/` alongside its `@WorkflowStart` and `@WorkflowFinish` files, prompt-capable components (`@Agent`, `@Router`, `@Judge`, `@Arbiter`, `@Compaction`, `@InputGuardrail` / `@OutputGuardrail`, `@ReplyInterpreter`) in their own component subdirectory (`src/<kind-plural>/<name>/<name>.<kind>.ts` + `<name>.prompt.md`), and all DTOs flat in `src/dto/<name>.dto.ts`:
 
 ```bash
 agboss g a billing-agent --workflow support-desk-workflow --description "Handles invoices"
@@ -106,33 +106,37 @@ src/
 
 | Command | What It Does |
 | :--- | :--- |
-| `agboss create <name>` (`agboss c`) | Scaffolds a new AGBoss project with `@agboss/core` (`dependencies`), `@agboss/cli` (`devDependencies`), `@Application`, workflow, a `defineEnv` settings file and a test profile, `eslint.config.js` (`@agboss/core/eslint`), `.agboss/types.d.ts`, `AGENTS.md`, `CLAUDE.md`, 13 AI coding skills, and Vitest tests |
+| `agboss create <name>` (`agboss c`) | Scaffolds a new AGBoss project with `@agboss/core` (`dependencies`), `@agboss/cli` (`devDependencies`), `@Application`, workflow, a `defineEnv` settings file and a test profile, `eslint.config.js` (`@agboss/core/eslint`), `.agboss/types.d.ts`, `AGENTS.md`, `CLAUDE.md`, the AI coding skills, and Vitest tests |
 | `agboss generate <kind> <name>` (`agboss g`) | Generates and wires an `agent`, `router`, `tool`, `arbiter`, `mcp`, `rag`, `workflow`, `openapi` client, or `eval-case` (`--from-execution <executionId>`) |
-| `agboss check [--application <path>]` | Writes `.agboss/types.d.ts`, syncs `.claude/skills/agboss/` (`SKILL.md` + 13 reference modules), and validates all flow, assembly, settings, and prompt rules without calling models |
-| `agboss check --strict` | Treats analyser warnings (`[flow.path-too-deep]`, `[judge.same-model-family]`) and assembly warnings (`[application.in-memory-cost-ledger]`, `[application.in-memory-child-queue]`) as errors |
-| `agboss check --models` | Verifies every model setting across the application against its resolved `@ModelProvider` |
-| `agboss check --cassettes` | Verifies recorded VCR cassettes against current `promptHash` and `schemaHash` fingerprints (`[vcr.stale-cassette]`) |
-| `agboss check --federation <path...>` | Verifies cross-repository `@A2AAgent` / `@McpServer` contracts against snapshots from `agboss describe --json` (`[federation.*]`) |
+| `agboss check [--application <path>] [--profile <list>]` | **The language** (a pure function of the source: no git, no network, no `process.env`): writes `.agboss/types.d.ts` and validates all flow, assembly, settings, profile, eval-suite and prompt rules without calling models. Exit `3` on an error |
+| `agboss check --against <path>` (repeatable) | The compatibility layer: the declared contracts against `agboss describe --json` snapshots of other builds or neighbouring services (`[federation.*]`, exit `6`) |
+| `agboss check --sync-only` | Writes the project skills and the types and checks nothing (what `postinstall` runs) |
+| `agboss gate check <trigger>` / `agboss gate run <trigger>` | The project gate by `gates.yaml` (`pull-request`, `protected`, `release`, `schedule`): static checks of the repository and the process (`check`, with `--models` and `--cassettes`), or every stage the trigger declares in CI (`run`), exit `7` on a gate failure |
+| `agboss build` | Writes `agboss.manifest.json` beside the build output (source digests, per-profile configuration, models and prompts); `gate run` attests it |
+| `agboss signers` / `agboss holdout` | The signers' registry (an append-only chain with a pinned first record) behind approvals, and the custody of hidden eval cases |
+| `agboss explain <code>` | What an assembly rule, check code or error code means, and how to fix it |
 | `agboss dev` / `agboss studio` | Watches `src/` to regenerate `.agboss/types.d.ts` on save (`dev`), or launches LangGraph Studio for every workflow and child subgraph (`studio`) |
 | `agboss describe [--application <path>]` | Prints paths, node inputs by producer, `historyOf` limits, model → provider resolution, budgets, and step limits |
 | `agboss describe --json` | Exports the full declarative revision snapshot (`configHash`, `executionLimits`, `@Action` `compensateWith` / `committedBy` links, per-agent `promptHash`, per-DTO `schemaHash`, and `application.contracts.imports` / `exports`) |
-| `agboss chat` / `agboss run` | Starts an interactive terminal chat (`--thread`, `--profile`, `--env`) or executes a single task on the `@Application` and prints the output and spend summary |
-| `agboss eval score` / `agboss replay` | Scores recent `Turn`s (`--start`, `--version`, `--limit`, `--profile`) or replays a prompt version against recorded tasks |
-| `agboss eval run --suite <name>` | Runs an `@EvalSuite` across `--runs <k>` trials (`pass@k` and `pass^k`), `--chaos <rate> --chaos-seed <n>`, `--metamorphic`, `--report <run.json>`, `--baseline <run.json> --fail-on-regression`, and `--html <report.html>` |
-| `agboss eval calibrate --report <run.json>` | Computes pairwise **Cohen's kappa ($\kappa$)**, confusion matrices, disagreements, and metric rubrics between `@Judge` verdicts and human `EvalLabel` JSONL annotations (`--labels <file.jsonl>`) |
-| `agboss eval show <run.json> [--html <file>]` / `agboss eval ui` | Re-renders a saved `EvalRunReport` artifact into a self-contained static HTML page without calling models, or launches the local interactive Eval UI workbench (`127.0.0.1`) |
+| `agboss chat` / `agboss run` | Starts an interactive terminal chat (`--thread`, `--profile`) or executes a single task on the `@Application` and prints the output and spend summary |
+| `agboss eval run [--suite <name> \| --all \| --affected [<base-ref>]]` | Runs an `@EvalSuite`: `--tier <core\|full>`, `--runs <k>` (`pass@k` and `pass^k`), `--mode <fast-gate\|stability>`, `--baseline <run.json>` / `--no-baseline` (a suite is gated against its signed baseline; exit `5` on a regression), `--save-baseline`, `--report <run.json>`, `--html <report.html>`, `--chaos <rate> --chaos-seed <n>`, `--metamorphic`, `--replay-unchanged`, `--max-spend <usd>` and `--max-tokens <n>` (exit `8`) |
+| `agboss eval plan` / `status` / `coverage` | At $0: what `eval run` would do and cost, where the project's evaluation stands, and which workflow nodes an approved case ran and checked |
+| `agboss eval surfaces` / `review` / `approve` / `deprecate` | The protected surfaces a signature covers, what waits for a signature, signing a batch (`--key <path>`) into `eval/approvals.jsonl`, and signed retirements |
+| `agboss eval seed` / `variants` / `seed-judge` / `extract-cases` / `migrate-cases` | Draft cases, DTO-validated paraphrase and counterfactual variants, judge fixtures, JSONL datasets; drafts gate nothing until a person signs them |
+| `agboss eval mine-traces` / `score-traces` / `find-provenance` | Mines kept executions at $0 into draft cases (`--promote-drafts`), scores them against the suites' checks, and finds the files that name an erased execution |
+| `agboss eval calibrate` / `rescore-baseline` / `prune-cache` | Computes pairwise **Cohen's kappa ($\kappa$)**, confusion matrices and disagreements between `@Judge` verdicts and human `EvalLabel` annotations; rescored baselines for changed judges; cleans the derived caches |
+| `agboss eval show <run.json> [--html <file>]` / `agboss eval diff` / `agboss eval ui` | Re-renders a saved run, compares two runs or baselines of one suite, or launches the local interactive Eval UI workbench (`127.0.0.1`) |
 | `agboss executions export` | Exports the application's kept execution records (`retention.executionRecords`) as masked JSON Lines (`--tenant <id>` or exactly `--all-tenants`, `--since`, `--until`) to `--out <file.jsonl>`; the 0.1.0 name of this command is gone |
 | `agboss hub show <path...> [--html <file>]` / `agboss hub ui <path...>` | Stitches `describe --json` snapshots, `.jsonl` execution records, and eval reports into the **AGBoss Mesh Hub** (Global Agent Mesh Graph, Cross-Service Execution Trees, Progressive Crystallization Radar, and Blast Radius) as a static HTML page or local UI server (`127.0.0.1`) |
-| `agboss golden add --name <n>` | Saves recent real tasks as a reusable golden evaluation dataset |
-| `agboss compare --profiles base,<p>` | Compares YAML configuration profiles side by side against a golden set |
 | `agboss rag index` | Builds or updates `@Rag` knowledge-base indexes |
 | `agboss migrate imports` | Rewrites imports from deprecated sub-entries to current AGBoss entries |
+| `agboss erase` / `agboss holds` / `agboss snapshots` | Erases a tenant's, owner's or thread's data behind the cancel fence, lists and lifts framework holds, exports resume snapshots and activates a build for rollback |
 | `agboss migrate db [--allow-live-leases]` | Brings the application's `@DatabaseStorage` database to the build's schema (the driver's `migrate`); it refuses while execution leases are live, so stop the old version first |
 | `agboss help [<command>] [--json]` | Lists the commands, or describes one command's options; every command takes `--json` (one envelope on stdout) and `--debug` |
 
 ## Key static analyzer diagnostics (`agboss check`)
 
-`agboss check` verifies structural, dataflow, security, and governance invariants before a single token is spent:
+`agboss check` is the language: it verifies structural, dataflow, security, and governance invariants before a single token is spent, and prints the same verdict on every machine. What depends on the repository, git or the process (cassettes, signers, missing variables, `--models`) belongs to the project gate, `agboss gate check <trigger>` / `agboss gate run <trigger>`, configured in `gates.yaml` (see the [Judges and Quality Gates](https://github.com/agbossjs/agboss/wiki/Judges-And-Quality-Gates) and [CI](https://github.com/agbossjs/agboss/wiki/CI) wiki pages).
 
 | Rule Code | What It Catches |
 | :--- | :--- |
@@ -143,7 +147,7 @@ src/
 | `[compaction.missing-handler]` & `[compaction.invalid-setting]` | A `CompactionStrategy.Custom` class omits `compact(input)`, or sets model-only options (`model`, `prompt`, `summaryQueueLength`, `summaryMaxTokens`). |
 | `[guardrail.missing-handler]` & `[tool-interceptor.missing-handler]` | A code guardrail omits `check(text)`, or a `@ToolInterceptor` implements neither `BeforeToolCall` nor `AfterToolCall`. |
 | `[model-provider.both-modes]` | A `@ModelProvider` mixes HTTP `baseUrl` / `apiKey` options with a custom `ModelProviderHandler.complete(request)` implementation. |
-| `[vcr.stale-cassette]` & `[judge.same-model-family]` | A VCR cassette's recorded `promptHash` / `schemaHash` no longer matches current code, or a model `@Judge` uses the same model family as the judged `@Agent`. |
+| `[vcr.stale-cassette]` (`agboss gate check`) & `[judge.same-model-family]` | A VCR cassette's recorded `promptHash` / `schemaHash` no longer matches current code, or a model `@Judge` uses the same model family as the judged `@Agent`. |
 | `[flow.conflicting-placement]` & `[application.in-memory-child-queue]` | Two paths to the same child workflow specify different `ChildPlacement` modes, or `ChildPlacement.AnyWorker` is used without a shared `ChildExecutionQueueRepository` in `@Application({ providers })`. |
 | `[federation.incompatible-schema]` & `[federation.missing-target]` | Cross-service `@A2AAgent` / `@McpServer` DTO schemas drifted from the producer's `@A2AEndpoint` / `@McpEndpoint` `schemaHash` in `agboss describe --json`. |
 
@@ -160,5 +164,5 @@ Running `agboss describe --json --application <path>` dumps the complete machine
 AGBoss is built for Senior/Staff engineers steering AI coding agents (OpenAI Codex, Cursor, Windsurf, GitHub Copilot, Gemini CLI, Aider, and Claude Code):
 
 - **Universal project entrypoints (`AGENTS.md` & `CLAUDE.md`):** `agboss create <name>` generates root `AGENTS.md` and a one-line `CLAUDE.md` (`@AGENTS.md`) once and commits them to Git. They are never overwritten, allowing you to add project-specific domain rules alongside the AGBoss skill routing table.
-- **Offline, gitignored skill suite (`SKILL.md` + `references/01..13.md`):** Bundled directly inside the `@agboss/core` npm package (`node_modules/@agboss/core/skills/agboss/`) and automatically synced into `.claude/skills/agboss/` (`SKILL.md`, `references/01-composition-and-architecture.md` .. `13-migrating-from-langgraph.md`, and `.agboss-skills.json`) whenever `npm install` (`"postinstall": "npm run types"`, where `"types": "agboss check"`), `agboss check`, or `agboss generate` runs. Opt out anytime via `"agboss": { "skills": false }` in `package.json`. See [AI-Assisted Engineering & Coding Skills](/concepts/ai-coding-skills/) for the full architecture.
+- **Offline skill suite (`SKILL.md` + `references/01..13.md`):** Bundled directly inside the `@agboss/core` npm package (`node_modules/@agboss/core/skills/agboss/`) and automatically synced into `.agents/skills/agboss/` (committed; `.claude/skills/agboss` is a local link to it) (`SKILL.md`, `references/01-composition-and-architecture.md` .. `13-migrating-from-langgraph.md`, and `.agboss-skills.json`) whenever `npm install` (`"postinstall"`, which runs `agboss check --sync-only`) or `agboss skills sync` runs; `agboss skills status` shows what a sync would do. Opt out anytime via `"agboss": { "skills": false }` in `package.json`. See [AI-Assisted Engineering & Coding Skills](/concepts/ai-coding-skills/) for the full architecture.
 - **Machine-readable documentation:** Every documentation page on `agboss.dev` is published in [`/llms.txt`](/llms.txt) and [`/llms-full.txt`](/llms-full.txt) for instant context ingestion.

@@ -21,6 +21,12 @@ One unified `@Application` architecture in AGBoss governs both long-running ente
 
 In enterprise backend, FinTech, and incident-response pipelines, workflows mutate external systems over hours or days while fanning out into child workflows and waiting on human approvals. AGBoss ensures that every uncommitted external mutation declares its `compensateWith` rollback action and optional `committedBy` commit boundary, unwinding side effects in reverse completion order (LIFO) if the mission is cancelled or aborted:
 
+A mission that lasts hours is taken over, resumed after a deployment and cut by clocks, so 0.1.2 makes each of those a declared property of the code:
+
+- **Every step says what a repeat does.** An `@Action` or `@Tool` declares `effect` (`"read-only"`, `"idempotent"` through `Idempotency`, or `"at-least-once"` with a `reason`), and an undo named by `compensateWith` must be `"idempotent"` (`[effect.undo-not-idempotent]`). `agboss check` verifies the statement against the services the step reaches and `agboss describe` prints each reason. See [`@Action`](/reference/action/) and [`@Tool`](/reference/tool/).
+- **Every action and code step has a clock.** An action's own `timeout`, else `defaults.actions.timeout` of the workflow or application, bounds it (`[limits.timeout-required]`); a code `@Router`, `@Arbiter`, `@Judge` or guardrail is cut with `StepError.CodeTimeout`. Every model call has `maxTokens`, thinking has a budget, and a streamed answer has `maxStreamDuration`.
+- **A deployment cannot strand a mission.** A paused run is resumed by a new build only when its state is provably compatible (`ExecutionError.IncompatibleResume` otherwise); a tree the framework cannot continue is held, not failed, and an operator lists, lifts or cancels it with `app.listHeld`, `app.liftHold` and `app.cancelHeld`. See [`@Application`](/reference/application/#how-does-a-run-cross-a-deployment) and the [Several instances](https://github.com/agbossjs/agboss/wiki/Several-instances) wiki page.
+
 <!--
 ```ts file=src/missions/escrow.dto.ts
 import { Float, Text } from "@agboss/core/dto";
@@ -92,12 +98,15 @@ export class EscrowSettlementWorkflow {}
 ```
 
 <!-- snippet-context
+import { seconds } from "@agboss/core/units";
 import { listOf } from "@agboss/core";
 import { ComplianceClearanceDto, EscrowHoldDto, LedgerEntryDto, TransferRequestDto } from "./escrow.dto.js";
 // @snippet
 @Action({
   name: "reverse-ledger-entry-action",
   description: "Reverses provisional ledger entries",
+  effect: "idempotent",
+  timeout: seconds(30),
   input: { entries: listOf(LedgerEntryDto) },
 })
 export class ReverseLedgerEntryAction implements ActionHandler<ReverseLedgerEntryAction> {
@@ -106,6 +115,9 @@ export class ReverseLedgerEntryAction implements ActionHandler<ReverseLedgerEntr
 @Action({
   name: "provision-ledger-entry-action",
   description: "Creates provisional ledger entries",
+  effect: "at-least-once",
+  reason: "a repeat of this step is harmless in this example",
+  timeout: seconds(30),
   input: { hold: EscrowHoldDto },
   output: listOf(LedgerEntryDto),
   compensateWith: ReverseLedgerEntryAction,
@@ -123,6 +135,8 @@ import { Action, ExecutionContext, type ActionHandler, type InputOf, type Output
 @Action({
   name: "release-escrow-funds-action",
   description: "Compensates HoldEscrowFundsAction by releasing reserved funds back to the source account",
+  effect: "idempotent",
+  timeout: seconds(30),
   input: { hold: EscrowHoldDto },
   deps: [ExecutionContext],
 })
@@ -139,6 +153,9 @@ export class ReleaseEscrowFundsAction implements ActionHandler<ReleaseEscrowFund
 @Action({
   name: "commit-settlement-action",
   description: "Finalizes settlement; once completed, earlier compensators are marked committed",
+  effect: "at-least-once",
+  reason: "a repeated commit marks the same settlement committed",
+  timeout: seconds(30),
   input: { hold: EscrowHoldDto, clearances: listOf(ComplianceClearanceDto) },
 })
 export class CommitSettlementAction implements ActionHandler<CommitSettlementAction> {
@@ -148,6 +165,9 @@ export class CommitSettlementAction implements ActionHandler<CommitSettlementAct
 @Action({
   name: "hold-escrow-funds-action",
   description: "Places an external escrow hold that must be released if settlement does not commit",
+  effect: "at-least-once",
+  reason: "a repeated hold is released by the undo",
+  timeout: seconds(30),
   input: { request: TransferRequestDto },
   output: EscrowHoldDto,
   compensateWith: ReleaseEscrowFundsAction,
@@ -222,7 +242,7 @@ import {
   SafeParkManipulatorAction,
 } from "./robotics.actions.js";
 
-@Arbiter({ name: "pose-consensus-arbiter" })
+@Arbiter({ name: "pose-consensus-arbiter", timeout: seconds(5) })
 export class PoseConsensusArbiter {
   @Arbitrate(PrimarySpatialVlmAgent, BackupSpatialVlmAgent, ThermalVlmAgent)
   isSafePose(answer: PoseAssessmentDto): boolean {
@@ -261,6 +281,7 @@ export class ValveInspectionMissionWorkflow {}
 ```
 
 <!-- snippet-context
+import { seconds } from "@agboss/core/units";
 import { Injectable, listOf, type OutputOf } from "@agboss/core";
 import { MissionTargetDto, PoseAssessmentDto, SensorFrameDto, ValveTurnReceiptDto } from "./robotics.dto.js";
 @Injectable()
@@ -275,6 +296,8 @@ export class HardwareBridgeService {
 @Action({
   name: "acquire-telemetry-action",
   description: "Reads camera and thermal frame",
+  effect: "read-only",
+  timeout: seconds(30),
   input: { target: MissionTargetDto },
   output: SensorFrameDto,
 })
@@ -286,6 +309,9 @@ export class AcquireTelemetryAction implements ActionHandler<AcquireTelemetryAct
 @Action({
   name: "execute-valve-turn-action",
   description: "Turns the target valve and commits manipulator arm action",
+  effect: "at-least-once",
+  reason: "a repeated turn is stopped by the valve's own limit switch",
+  timeout: seconds(30),
   input: { target: MissionTargetDto },
   output: ValveTurnReceiptDto,
 })
@@ -302,6 +328,8 @@ import { Action, ExecutionContext, type ActionHandler, type InputOf } from "@agb
 @Action({
   name: "safe-park-manipulator-action",
   description: "Returns the robotic arm to locked safe-hold posture when a mission aborts before completion",
+  effect: "idempotent",
+  timeout: seconds(30),
   input: { poses: listOf(PoseAssessmentDto) },
   deps: [ExecutionContext, HardwareBridgeService],
 })
@@ -323,6 +351,9 @@ export class SafeParkManipulatorAction implements ActionHandler<SafeParkManipula
 @Action({
   name: "arm-manipulator-action",
   description: "Unlocks and positions the manipulator arm; compensated by SafeParkManipulatorAction",
+  effect: "at-least-once",
+  reason: "arming an armed manipulator changes nothing",
+  timeout: seconds(30),
   input: { poses: listOf(PoseAssessmentDto) },
   compensateWith: SafeParkManipulatorAction,
   committedBy: ExecuteValveTurnAction,
@@ -355,6 +386,8 @@ export class OperatorConsoleService {
 @Tool({
   name: "actuate_valve",
   description: "Actuates high-torque valve with operator confirmation",
+  effect: "at-least-once",
+  reason: "a repeated command is stopped by the valve's own limit switch",
   input: ValveTurnCommandDto,
   output: ValveTurnReceiptDto,
   approval: TeleopSafetyToolApproval,

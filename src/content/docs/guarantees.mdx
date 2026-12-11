@@ -3,7 +3,7 @@ title: Guarantees
 description: "What AGBoss guarantees when one application runs on many instances and its steps write to databases and call other systems — each guarantee, what it assumes, the test that proves it, and what AGBoss does not claim."
 ---
 
-AGBoss makes promises about failure, not about happy paths: a worker killed mid-call, an answer lost after a charge, two instances racing for the same execution, a cancel arriving while a write is open. Each guarantee below says exactly what holds, what it assumes, and which test breaks it on purpose.
+AGBoss makes promises about failure, not about happy paths, and about programs before they run: a worker killed mid-call, an answer lost after a charge, two instances racing for the same execution, a cancel arriving while a write is open. Each guarantee below says exactly what holds, what it assumes, and which test breaks it on purpose.
 
 The full engineering text — every assumption, the failure each one prevents and the checker that proves it — is the Wiki's [Guarantees](https://github.com/agbossjs/agboss/wiki/Guarantees) page. This page is the short version.
 
@@ -19,6 +19,27 @@ The full engineering text — every assumption, the failure each one prevents an
 | **P6** | One execution per A2A task | A resent message, a second instance or a retry after a crash never starts a second execution for the same task. |
 | **P7** | Nothing after a cancel | Once `app.cancel` has returned, no new protected write and no new outbound call happens for that execution — on any instance, with no window — except its own undo. |
 | **P8** | No call waits forever on a store | A store that stops answering ends at a bound. Under a lease, the work is handed to the next instance with its outcome unknown — and reconciled there, never charged twice. |
+| **P9** | An erased subject leaves no payload behind | After `app.eraseData` has returned `completed` for a tenant, an owner or a thread, no store the framework runs on holds a payload of that subject, and an instance that was frozen inside a store call when the erasure ran has its late write refused. See [Erasure](https://github.com/agbossjs/agboss/wiki/Erasure). |
+| **R11** | A paused execution crosses a deployment only when its state is provably compatible | A build continues a paused or recovering execution only when its state is provably compatible with the build that took it last: a prompt edit strands nobody, a graph edit never resumes silently, and an older instance of a rolling deployment never steals what a newer one took. |
+| **B10** | What was checked is what runs | Where a gate attests a build, an instance starts only when its executable files, workflows, runtime configuration, model slots and prompts equal what the signed build manifest holds; otherwise it refuses to start and names what differs. |
+
+## What the compiler guarantees before anything runs
+
+P1–P9 are what the runtime promises while instances move executions. **S1–S9** are what `agboss check` promises about a program before it runs, for every program it passes. No static guarantee rests on a warning: a rule a guarantee needs is an error that a project cannot switch off.
+
+| | Guarantee | In plain words |
+| --- | --- | --- |
+| **S1** | A flow is well formed | Every node is reachable from a start and continues to a finish, a declared failure or a bounded cycle. |
+| **S2** | Inputs are there | On every path that reaches a node, every required input is produced by exactly one producer along that path. |
+| **S3** | Inputs are current | No node reads a value built from a source that was renewed since. |
+| **S4** | Branches are exhaustive | Every route of a router, every variant of a `oneOf` output and every target of an arbiter has its continuation. |
+| **S5** | Executions are bounded | Every cycle, recursion and launch has a bound, every action and code step has a timeout, every model call a token ceiling and a bounded thinking; the worst case of a start is printed in steps, seconds and tokens. |
+| **S6** | Undo is complete | After an undoable action every path either commits it or undoes it, newest first. |
+| **S7** | A limit's handler cannot spend | A side path that can catch a `LimitError` reaches no model, no priced tool and no spending service, through `deps` to any depth. |
+| **S8** | Everything is wired | Every dependency, model, provider, channel, budget and store a component needs resolves at assembly, before any model call. |
+| **S9** | Effects are accounted for | Every tool and action says what a repeat does (`effect`), and `agboss check` verifies it against what the class reaches. |
+
+`agboss explain <code>` says which guarantee a rule serves. The full text of each — its rules, assumptions and proof — is in the Wiki's [Guarantees](https://github.com/agbossjs/agboss/wiki/Guarantees#the-static-guarantees).
 
 ## What they assume
 

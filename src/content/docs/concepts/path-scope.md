@@ -58,6 +58,7 @@ export class OfferScopeWorkflow {}
 ```ts title="src/workflows/offer.components.ts" file=offer.components.ts
 import { Action, Agent, Metadata, WorkflowFinish, WorkflowStart, historyOf, oneOf, inline, type ActionHandler, type InputOf, type OutputOf } from "@agboss/core";
 import { Text } from "@agboss/core/dto";
+import { seconds } from "@agboss/core/units";
 
 export class CandidateBriefDto {
   @Text({ prompt: "Candidate summary and target role" })
@@ -138,6 +139,9 @@ export class EditorAgent {}
 @Action({
   name: "send-offer-action",
   description: "Reads Tracked<T, P> values with compile-checked provenance",
+  effect: "at-least-once",
+  reason: "a repeat of this step is harmless in this example",
+  timeout: seconds(30),
   input: {
     draft: OfferDraftDto,
     approval: DraftApprovedDto,

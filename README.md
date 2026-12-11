@@ -5,10 +5,12 @@
 
 Source for the AGBoss documentation site — **[agboss.dev](https://agboss.dev)**.
 
-**AGBoss** is an open-source application framework for building LangGraph agents in TypeScript
-("NestJS for LangGraph agents"). The framework itself lives at
+**AGBoss** is **HarnessDSL**: a typed language for agent harnesses, embedded in TypeScript and compiled to
+LangGraph, published as six Apache-2.0 packages at 0.1.2 (`@agboss/core`, `@agboss/cli`, `@agboss/langfuse`,
+`@agboss/postgres`, `@agboss/mongodb`, `@agboss/redis`). The framework itself lives at
 [github.com/agbossjs/agboss](https://github.com/agbossjs/agboss); this repository is just the
-docs/marketing site that explains and sells it.
+docs/marketing site that explains it. The current docs are 0.1.2; the 0.1.1 and 0.1.0 docs are archived
+under `/0.1.1/` and `/0.1.0/`.
 
 Built with [Astro](https://astro.build) + [Starlight](https://starlight.astro.build), deployed to
 Firebase Hosting on every push to `main`.

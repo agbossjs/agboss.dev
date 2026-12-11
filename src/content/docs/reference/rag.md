@@ -39,6 +39,7 @@ export class JobPostingsFtsRag extends SqliteFtsRagSource {
   description: "Production architecture runbooks and incident postmortems",
   scope: RagScope.Tenant, // every call carries the tenant: retrieve returns that tenant's passages only
   topK: 4,
+  version: "2026-12", // the corpus version: bump it when the data changes
   deps: [ExecutionContext, VectorSearchService],
 })
 export class EngineeringRunbooksRag extends RagSource {
@@ -96,9 +97,9 @@ import { EngineeringRunbooksRag } from "../rag/job-postings.rag.js";
 @Tool({
   name: "search-runbooks",
   description: "Searches the engineering runbooks",
+  effect: "read-only", // a search changes nothing outside the run
   input: RagQueryDto, // { query }
   output: RagSearchResultsDto, // { results }
-  readOnly: true,
   deps: [EngineeringRunbooksRag],
 })
 export class SearchRunbooksTool {
@@ -132,6 +133,7 @@ it("retrieves ranked passages with source IDs and tracks rag spend", async () =>
 | `description` | `string` | Yes | Explains what documents this knowledge base holds. |
 | `topK` | `number` | Yes | Maximum number of passages returned per retrieval call (no implicit default; omitting it is a compile error). |
 | `scope` | `RagScope` | Yes | Whose passages a call may read: `RagScope.Shared` (one corpus every tenant reads), `Tenant`, `Owner` or `Custom` (the source's `resolveScope(context)` returns a key, `[rag.custom-scope-missing-resolver]`). Every scope but `Shared` is bound to the tenant: a call carries `tenantId` and `scopeId` and a source keys its rows on the pair. Without it the decorator does not compile (`[rag.scope-required]` for a JS caller). It replaces `tenancy`. |
+| `version` | `string` | No | Which version of its data the source serves, bumped when the corpus changes (`"2026-12"`). An eval replays a step from its cache only when what it retrieved is unchanged, and this is the proof; a source may instead answer a `fingerprint()` (`SqliteFtsRagSource` does, from its indexed documents). A source with neither is an unpinned external dependency: the steps that retrieve from it are never replayed and `agboss eval plan` says so. |
 | `reranker` | `Class` | No | A `@RagReranker` class that re-orders `candidates` from the source and gives the agent the best `topK` (`1 ≤ topK ≤ candidates`, else `[rag.rerank-invalid]`). |
 | `deps` | `readonly Token[]` | No | Constructor dependencies (`ExecutionContext`, `@Injectable` vector clients) verified against constructor parameters; call `super()` first. |
 

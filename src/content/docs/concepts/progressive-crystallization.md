@@ -48,6 +48,7 @@ Suppose you launch a workflow with a `DecidedBy.Model` router (`OrderTriageModel
 ```ts file=src/routers/order-triage.contracts.ts
 import { Action, Agent, type ActionHandler, type InputOf, type OutputOf, inline } from "@agboss/core";
 import { Bool, Integer, Text } from "@agboss/core/dto";
+import { seconds } from "@agboss/core/units";
 
 export class OrderTriageDto {
   @Text({ prompt: "Customer tier: free or enterprise" })
@@ -63,7 +64,7 @@ export class OrderTriageDto {
 @Agent({ name: "compliance-review-agent", description: "Reviews order", model: "moonshotai/kimi-k2.6", prompt: inline("Review."), input: { order: OrderTriageDto }, output: OrderTriageDto })
 export class ComplianceReviewAgent {}
 
-@Action({ name: "fast-track-capture-action", description: "Captures order", input: { order: OrderTriageDto }, output: OrderTriageDto })
+@Action({ name: "fast-track-capture-action", description: "Captures order", effect: "at-least-once", reason: "a repeat of this step is harmless in this example", timeout: seconds(30), input: { order: OrderTriageDto }, output: OrderTriageDto })
 export class FastTrackCaptureAction implements ActionHandler<FastTrackCaptureAction> {
   execute(input: InputOf<FastTrackCaptureAction>): Promise<OutputOf<FastTrackCaptureAction>> { return Promise.resolve(input.order); }
 }
@@ -145,11 +146,13 @@ import {
   type Route,
   type RouterHandler,
 } from "@agboss/core";
+import { seconds } from "@agboss/core/units";
 
 @Router({
   name: "order-triage-router",
   description: "Deterministically routes international or high-value orders to compliance review",
   decidedBy: DecidedBy.Code,
+  timeout: seconds(5), // code the workflow runs has a wall-clock bound; there is no built-in default
   input: { order: OrderTriageDto },
   routes: [ComplianceReviewAgent, FastTrackCaptureAction], // a code router's route is its class
 })
@@ -220,14 +223,14 @@ A case with **high `pass@k` (`1.00`) but low `pass^k` (`0.20`–`0.60`)** is the
 Before promoting a crystallized component to production, verify that end-to-end quality, routing accuracy, and [`@Judge`](/reference/judge/) pass rates remain identical (while cost and latency drop):
 
 ```bash
-# 1. Capture recent production/staging tasks into a reusable golden dataset:
-npx agboss golden add --name order-triage-core --from-last 20
+# 1. Mine kept production/staging executions at $0 into draft cases for the suite (a person reviews and signs them):
+npx agboss eval mine-traces --all-tenants --promote-drafts --suite order-triage-eval-suite
 
-# 2. Compare baseline vs candidate profile on the exact same golden tasks:
-npx agboss compare --profiles base,candidate --golden order-triage-core
+# 2. Run the evaluation suite across k=5 trials; a suite with a signed baseline is gated by default (exit 5 on a regression):
+npx agboss eval run --suite order-triage-eval-suite --runs 5 --mode stability
 
-# 3. Run the evaluation suite across k=5 trials and gate against the main branch baseline:
-npx agboss eval run --suite order-triage-eval-suite --runs 5 --baseline .artifacts/eval/main.json --fail-on-regression
+# 3. Compare the candidate profile with the base one on the same signed suite:
+npx agboss eval run --suite order-triage-eval-suite --runs 5 --profile candidate --baseline .artifacts/eval/base.run.json
 
 # 4. Export execution history and inspect the Progressive Crystallization Radar in AGBoss Mesh Hub (#401):
 npx agboss describe --json > .artifacts/describe.json
@@ -236,4 +239,4 @@ npx agboss hub show .artifacts --html .artifacts/hub.html
 npx agboss hub ui .artifacts
 ```
 
-The **Progressive Crystallization Radar** in `agboss hub` joins `agboss describe --json` (`configHash`, `promptHash`, `schemaHash`), stored `ExecutionRecord`s (`steps[].decision`, `inputHash`, `toolCalls`), and `EvalRunReport` artifacts to highlight `DecidedBy.Model` routers whose decisions are invariant per `inputHash` and `@Agent` steps with deterministic tool sequences or low `pass^k`. See [Evaluation, Golden Sets & A/B Profiles](/guides/evaluation-and-profiles/) for full details on `@EvalSuite`, `pass@k` / `pass^k`, and CI regression gates.
+The **Progressive Crystallization Radar** in `agboss hub` joins `agboss describe --json` (`configHash`, `promptHash`, `schemaHash`), stored `ExecutionRecord`s (`steps[].decision`, `inputHash`, `toolCalls`), and `EvalRunReport` artifacts to highlight `DecidedBy.Model` routers whose decisions are invariant per `inputHash` and `@Agent` steps with deterministic tool sequences or low `pass^k`. See [Live Evals, pass^k & Judge Calibration](/guides/evaluation-and-profiles/) for full details on `@EvalSuite`, `pass@k` / `pass^k`, signed baselines, and CI regression gates.

@@ -78,6 +78,7 @@ export class CustomerProfileDto {
 @Tool({
   name: "lookup_customer",
   description: "Receives de-tokenized email automatically when invoked by the LLM",
+  effect: "read-only",
   input: CustomerLookupDto,
   output: CustomerProfileDto,
 })
@@ -150,6 +151,7 @@ import { LookupCustomerTool } from "../tools/lookup-customer.tool.js";
   description: "OpenRouter for the support agent and the PII detector",
   driver: OpenRouterDriver({ apiKey: secret("OPENROUTER_API_KEY") }),
   timeout: minutes(2),
+  maxStreamDuration: minutes(5),
   cost: ModelCost.fromResponse(),
 })
 export class SupportModelProvider {}
@@ -195,7 +197,7 @@ export class SupportWorkflow {}
 | `model` / `modelProvider` | Declarative | `string` / `Class` | No | Chat model used to detect unstructured PII (such as person names and street addresses) in free text, and its provider (`detectWithModel` of 0.1.0). A value a detection model files under a kind of no id is masked as `<pii>` (`pii.model-unknown-kind`). |
 | `secret` | Declarative | `SecretRef` | For `tokenize()` | `secret("PII_PSEUDONYM_KEY")` — the key `tokenize()` derives its tokens under (HKDF-SHA256); `pseudonymKey` is gone. A `tokenize()` rule or action with no policy `secret` and no storage `piiSecret` fails the start (`[pii.secret-required]`). |
 | `previousSecret` | Declarative | `SecretRef \| OptionalSecretRef` | No | The key before a rotation: a value a thread already holds a token for keeps it, a new value gets one under the new key, and every old token still reveals. |
-| `files` | Both | `PiiFileAction` | No | What happens to the files of a model's input (redaction, blocking). |
+| `files` | Both | `PiiFileAction` | No | What happens to the files of a model's input (redaction, blocking). A file is redacted by a `FileRedactor` (the built-in `ModelImageRedactor` asks a model, whose `maxTokens` comes from the cascade, `[limits.max-tokens-required]` otherwise); its cost is reported under `file-redactor:*` and its component kind is `ComponentKind.FileRedactor` (`"file-redactor"`, formerly `FileMasker`). |
 | `action` | Custom Detector | `MaskingPiiAction` | Yes | `PiiAction.mask()`, `PiiAction.mask({ keepLast })` or `PiiAction.tokenize()` applied to every `[start, end)` match returned by `findMatches()`. |
 | `deps` | Both | `readonly Token[]` | No | Constructor dependencies injected into the class (its `refusal(kind)` or `findMatches(text)`). |
 

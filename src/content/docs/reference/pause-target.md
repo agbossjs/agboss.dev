@@ -55,6 +55,8 @@ import { RefundToolApproval } from "../tool-approvals/refund.tool-approval.js";
 @Tool({
   name: "refund-tool",
   description: "Refunds an order",
+  effect: "at-least-once",
+  reason: "the service takes the call's idempotency key, so a repeat is one effect",
   input: RefundRequestDto,
   output: RefundDoneDto,
   approval: RefundToolApproval, // the target, never the channel
@@ -149,6 +151,7 @@ import { RefundTool } from "./tools/refund.tool.js";
   description: "OpenRouter for the refund agent",
   driver: OpenRouterDriver({ apiKey: secret("OPENROUTER_API_KEY") }),
   timeout: minutes(2),
+  maxStreamDuration: minutes(5),
   cost: ModelCost.fromResponse(),
 })
 export class RefundModelProvider {}
@@ -242,7 +245,7 @@ test("pauses the tool call under RefundToolApproval until a manager answers", as
 | `maxVisits` | `@ExternalTask` | `number` | No | The step's limit when it is asked again on a cycle. |
 | `deps` | Both | `readonly Token[]` | No | Constructor dependencies for the optional hooks. |
 
-Optional hooks on the class: `assign(ctx)` picks the assignees of a new pause, `resolveTimeout(ctx)` its deadline, `permitAnswer(ctx)` whether an answer is taken (a refusal is `PauseError.PermissionDenied`; enforced by `app.resume` after the answer is read and validated and before it is recorded), `permitTimeoutChange(ctx)` and `permitReassign(ctx)` for `extendPause` and `reassignPause`, and `onExpired(ctx)` for what an expiry means: `PauseExpiration.fail()` (the step fails with `StepError.PauseExpired`, the default), `PauseExpiration.decide(answer)` (the step goes on with that answer, recorded as answered by the framework) or `PauseExpiration.reassign({ target?, channel?, assignees?, timeout?, reason? })` (the escalation: "the manager did not answer, ask the director").
+Optional hooks on the class: `assign(ctx)` picks the assignees of a new pause, `resolveTimeout(ctx)` its deadline, `permitAnswer(ctx)` whether an answer is taken (a refusal is `PauseError.PermissionDenied`; enforced by `app.resume` after the answer is read and validated and before it is recorded), `permitTimeoutChange(ctx)` and `permitReassign(ctx)` for `extendPause` and `reassignPause`, and `onExpired(ctx)` for what an expiry means: `PauseExpiration.fail()` (the step fails with `StepError.PauseExpired`, the default), `PauseExpiration.decide(answer)` (the step goes on with that answer, recorded as answered by the framework) or `PauseExpiration.reassign({ target?, channel?, assignees?, timeout?, reason? })` (the escalation: "the manager did not answer, ask the director"). These async hooks (and a `@ChannelSelector`'s `selectChannel`) are code the workflow runs, so they run against `defaults.actions.timeout` of the workflow or application (`[limits.timeout-required]` when there is none); past it the step fails as `StepError.CodeTimeout`, not `ActionOutcomeUnknown`. A hook injects nothing that writes (`[effect.read-only-kind]`).
 
 ## How a pause lives
 

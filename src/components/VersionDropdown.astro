@@ -5,22 +5,28 @@ import { getCollection } from 'astro:content';
 import starlightVersionsConfig from 'virtual:starlight-versions-config';
 import { RELEASE_META } from '../config/release';
 
-const VERSION_SLUG = '0.1.0';
+// Archived snapshots, newest first: the current docs are unprefixed, each snapshot lives under /<slug>/.
+const ARCHIVED_SLUGS = ['0.1.1', '0.1.0'];
 const pathname = Astro.url.pathname;
-const isArchived = pathname === `/${VERSION_SLUG}` || pathname.startsWith(`/${VERSION_SLUG}/`);
-const currentPath = isArchived ? pathname.slice(VERSION_SLUG.length + 1) || '/' : pathname;
-const archived = starlightVersionsConfig.versions.find((v) => v.slug === VERSION_SLUG);
+const activeSlug = ARCHIVED_SLUGS.find((slug) => pathname === `/${slug}` || pathname.startsWith(`/${slug}/`));
+const isArchived = activeSlug !== undefined;
+const currentPath = activeSlug ? pathname.slice(activeSlug.length + 1) || '/' : pathname;
 
 const docs = await getCollection('docs');
 const ids = new Set(docs.map((d) => d.id));
 const slugOf = (p: string) => p.replace(/^\/|\/$/g, '');
-const archivedSlug = slugOf(currentPath) ? `${VERSION_SLUG}/${slugOf(currentPath)}` : VERSION_SLUG;
-const archivedHref = ids.has(archivedSlug) ? `/${VERSION_SLUG}${currentPath === '/' ? '/' : currentPath}` : `/${VERSION_SLUG}/`;
 const currentHref = slugOf(currentPath) === '' || ids.has(slugOf(currentPath)) ? currentPath : '/';
+
+const archivedOptions = ARCHIVED_SLUGS.map((slug) => {
+	const archived = starlightVersionsConfig.versions.find((v) => v.slug === slug);
+	const archivedSlug = slugOf(currentPath) ? `${slug}/${slugOf(currentPath)}` : slug;
+	const href = ids.has(archivedSlug) ? `/${slug}${currentPath === '/' ? '/' : currentPath}` : `/${slug}/`;
+	return { label: archived?.label ?? slug, badge: '', href, selected: activeSlug === slug };
+});
 
 const options = [
 	{ label: starlightVersionsConfig.current.label, badge: RELEASE_META.releaseChannelLabel, href: currentHref, selected: !isArchived },
-	{ label: archived?.label ?? VERSION_SLUG, badge: '', href: archivedHref, selected: isArchived },
+	...archivedOptions,
 ];
 const selected = options.find((o) => o.selected)!;
 ---

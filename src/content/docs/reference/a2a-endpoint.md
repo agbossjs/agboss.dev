@@ -184,6 +184,7 @@ import { minutes } from "@agboss/core/units";
   description: "OpenRouter — every chat model of the application",
   driver: OpenRouterDriver({ apiKey: secret("OPENROUTER_API_KEY") }),
   timeout: minutes(2),
+  maxStreamDuration: minutes(5),
   cost: ModelCost.fromResponse(),
 })
 export class OpenRouterModelProvider {}
@@ -371,7 +372,7 @@ export class LookupA2AEndpoint {}
 ```
 
 - The reply is the finish's output as a text, data or file parts, with `metadata[skills-uri].finish`, and for a trusted caller the signed run report in `metadata[mesh-uri].report`. `returnImmediately` changes nothing; `SendStreamingMessage` is one frame; `GetTask` of it, or a follow-up naming the skill with a `taskId`, is `-32001`.
-- **The workflow must be stateless**, checked at assembly on every node: no pause (`[a2a.message-skill-pause]`), no `Idempotency` or `@A2AAgent` (`-effect`), only `@Tool({ readOnly: true })` tools (`-tool`), no compensation (`-compensation`), no child workflow (`-child`). A `reply` for no export or a `defaultSkill` that is none: `[a2a.unknown-skill-option]`.
+- **The workflow must be stateless**, checked at assembly on every node: no pause (`[a2a.message-skill-pause]`), no `Idempotency` or `@A2AAgent` (`-effect`), only `@Tool({ effect: "read-only" })` tools (`-tool`), no compensation (`-compensation`), no child workflow (`-child`). A `reply` for no export or a `defaultSkill` that is none: `[a2a.unknown-skill-option]`.
 - **Once per `messageId`.** The reply is kept in `A2ADirectMessageRepository` for the endpoint's `ttl.messages` (published on the card as `messageIdempotencyRetention`): a resend gets the same message, a concurrent duplicate waits for it, so the model is called and charged once. One id is one message across both reply modes (`-32602 a2a.message-id-reused`).
 - **Bounded attempts.** An attempt stops at 25 s, and when its caller disconnects; a recovery never continues it. An instance that died mid-call records one call of unknown cost (`CostSource.Unknown`) and a later resend runs it once.
 
@@ -449,4 +450,4 @@ test("an unknown key is 401 and never runs", async ({ a2aServer, mockModel }) =>
 | `[a2a.nested-file-field]`, `[a2a.file-options-invalid]` | a file below the top level; an invalid `cardFileFields` or file policy |
 | `[mesh.not-a-mesh]`, `[mesh.limit-invalid]`, `[mesh.peer-without-keys]`, `[mesh.unknown-endpoint]` | the `@Mesh` component |
 
-A warning is an error under `agboss check --strict`.
+A warning is an error where the project's `gates.yaml` says `language: { warnings: error }` (`agboss gate run`); the `--strict` option of `agboss check` is gone.

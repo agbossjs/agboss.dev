@@ -65,7 +65,7 @@ export default defineConfig({
 
 - `createApp(App, { profile: "prod" })` selects a profile (`"prod,economy"` or a list layers left to right; the default is `dev`), and `processEnv` supplies the variable map. `createApp` has no `env` option. The CLI takes `--profile`.
 - `testWith(App)` runs on the `test` profile, so a test never reaches dev's addresses. `testWith(App, { env: configureEnv(appEnv, { port: 0 }) })` overrides a few values for one test; the `env` option takes only `configureEnv(...)` overrides, one or a list.
-- `agboss check` needs no variable and no secret, and lists the process variables the application needs by name; `--strict` fails on a required one that is unset.
+- `agboss check` needs no variable and no secret, and lists the process variables the application needs by name; `agboss gate check <trigger>` fails (`[environment.missing-variable]`, exit 7) on a required one that is unset.
 
 ## Why AGBoss requires explicit unit factories (`@agboss/core/units`)
 

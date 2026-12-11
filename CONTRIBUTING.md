@@ -43,10 +43,12 @@ Open a GitHub Issue — including for questions that aren't yet a concrete chang
 
 ## Documentation versions
 
-The site keeps two documentation versions (plugin `starlight-versions`):
+The site keeps three documentation versions (plugin `starlight-versions`):
 
-- The current docs (0.1.1) live in `src/content/docs/` and are served at the unprefixed URLs.
-- The 0.1.0 docs (published on npm) are a frozen snapshot in `src/content/docs/0.1.0/` (URLs `/0.1.0/...`) with its own
-  sidebar in `src/content/versions/0.1.0.json`. Do not edit it except to fix a broken link.
-- `npm run check:docs` skips the snapshot (its snippets target the 0.1.0 API, not the framework commit pinned in
-  `.agboss-version.json`). The snapshot is excluded from `llms.txt`; pagefind search is filtered per version.
+- The current docs (0.1.2) live in `src/content/docs/` and are served at the unprefixed URLs.
+- The 0.1.1 and 0.1.0 docs (published on npm) are frozen snapshots in `src/content/docs/0.1.1/` and `src/content/docs/0.1.0/`
+  (URLs `/0.1.1/...` and `/0.1.0/...`), each with its own sidebar in `src/content/versions/<version>.json`. The 0.1.1 snapshot is
+  the docs of the site as of 0.1.1, with internal links prefixed with `/0.1.1` and a `slug` line. Do not edit a snapshot except to
+  fix a broken link.
+- `npm run check:docs` skips the snapshots (their snippets target the 0.1.0 and 0.1.1 APIs, not the framework commit pinned in
+  `.agboss-version.json`). The snapshots are excluded from `llms.txt`; pagefind search is filtered per version.

@@ -114,6 +114,7 @@ export class RefundOutputDto {
   description: "OpenRouter",
   driver: OpenRouterDriver({ apiKey: secret("OPENROUTER_API_KEY") }),
   timeout: minutes(2),
+  maxStreamDuration: minutes(5),
   cost: ModelCost.fromResponse(),
 })
 export class RefundModelProvider {}
@@ -133,6 +134,8 @@ export class SlackRefundChannel {
 @Tool({
   name: "issue_refund",
   description: "Issues a refund after approval",
+  effect: "at-least-once",
+  reason: "the service takes the call's idempotency key, so a repeat is one effect",
   input: RefundInputDto,
   output: RefundOutputDto,
   approval: RefundToolApproval,
@@ -218,7 +221,7 @@ it("interprets free-text approval and rejection replies deterministically", () =
 | Option / Helper | Applies To | Description |
 | :--- | :--- | :--- |
 | `name` / `description` | Both | Optional (the class name in kebab-case by default; the `-reply-interpreter` suffix is gone). |
-| `model` / `modelProvider` | Model | Chat model (uses a single structured answer tool, `answer-<output dto>`, and the not-understood tool) or — for an approval target only — a decision model; a decision model on an external task is `[reply-interpreter.decision-model]`. The provider follows the cascade (the interpreter's, its workflow's, its application's). Model-use keys of a profile are `channelInterpreters.<name>` (were `replyInterpreters`). |
+| `model` / `modelProvider` | Model | Chat model (uses a single structured answer tool, `answer-<output dto>`, and the not-understood tool) or — for an approval target only — a decision model; a decision model on an external task is `[reply-interpreter.decision-model]`. A chat model has an output ceiling from the cascade (`defaults.models.maxTokens`, else `[limits.max-tokens-required]`). The provider follows the cascade (the interpreter's, its workflow's, its application's). Model-use keys of a profile are `channelInterpreters.<name>` (were `replyInterpreters`). |
 | `prompt` / `promptVariables` | Model | Static instructions (a `PromptSource`) for interpreting the reply; the pause's `ask` and the `reply` arrive in the user message. |
 | `deps` | Code | Constructor dependency tokens injected into the class. |
 | `interpret(input)` | Code | `input` is `{ ask, reply }`: the approval's input (or the task's) and the text. Returns `ChannelInterpretation.understood(answer)`, validated against the target's answer DTO, or `notUnderstood(reason)`. |

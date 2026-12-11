@@ -6,7 +6,7 @@ description: "Reference for calling an A2A v1.0 agent from AGBoss: @A2AAgent cli
 `@agboss/core/a2a` speaks **A2A v1.0** ([specification](https://a2a-protocol.org/v1.0.0/specification/)) in both directions, on the official `@a2a-js/sdk`: an AGBoss application serves its workflows as an A2A agent that any v1.0 client can call, and calls any v1.0 agent, another AGBoss application or a foreign one, as a typed contract.
 
 - **`@A2AAgent`** (`a2a/*.a2a-agent.ts`) declares a remote agent: a class that `extends A2AClient<In, Out>`, registered in `providers` and injected into a `@Tool` or an `@Action`. `execute(input, call?)` sends the input and returns the remote output, both validated by the contract's DTOs.
-- **[`@A2AEndpoint`](/reference/a2a-endpoint/)** (`a2a/*.a2a-endpoint.ts`) lists the `@WorkflowStart` classes (the **skills**) an `@Application({ endpoints })` serves, and is listed in `agboss describe --json` for `agboss check --federation`.
+- **[`@A2AEndpoint`](/reference/a2a-endpoint/)** (`a2a/*.a2a-endpoint.ts`) lists the `@WorkflowStart` classes (the **skills**) an `@Application({ endpoints })` serves, and is listed in `agboss describe --json` for `agboss check --against`.
 - **`a2aHttpListener(app, { endpoint, authenticator, publicUrl, base? })`** serves it: the Agent Card at `<base>/.well-known/agent-card.json` and the JSON-RPC 2.0 binding at `POST <base>`. An `@HttpAuthenticator` says who calls, for every request.
 - Two profile extensions ride on top: the [mesh extension](/a2a/mesh/v1/) (`https://agboss.dev/a2a/mesh/v1`: call chain, budget, deadline, signed run report) and the [skills extension](/a2a/skills/v1/) (`https://agboss.dev/a2a/skills/v1`: each skill's JSON Schemas, reply mode, file fields).
 
@@ -77,6 +77,7 @@ import { OrderDeskA2AAgent } from "../a2a/order-desk.a2a-agent.js";
 @Tool({
   name: "ask-order-desk-tool",
   description: "Asks the order desk about an order",
+  effect: "idempotent", // a mesh @A2AAgent sends exactly once inside an execution, so a repeat does nothing twice
   input: OrderQuestionDto,
   output: OrderDeskReplyDto,
   timeout: seconds(60), // also the envelope's remaining time
@@ -123,11 +124,12 @@ export class SupportAgent {}
 | `url` | `string \| EnvRef` | Required. Base URL of the remote agent: a text or a `defineEnv` reference, read once from the application's environment (a missing variable is named, never a value). |
 | `headers` | `Record` | Headers as texts, references, secrets or `bearer(secret)`; they merge with the class's `getHeaders()` (a record or a promise) without regard to case, the last winning. `X-AGBoss-Mesh` is never a client's. |
 | `timeout` | `Milliseconds` | How long a call waits for the task unless the call says. |
-| `target` | `{ application?, skill?, finishes? }` | `application` names an AGBoss peer (verified by `agboss check --federation`; the mesh is required by default); without it the agent is **foreign**. `skill` is the start's name (optional with one skill). `finishes` limits which finishes the typed `output` covers (below). |
+| `target` | `{ application?, skill?, finishes? }` | `application` names an AGBoss peer (verified by `agboss check --against`; the mesh is required by default); without it the agent is **foreign**. `skill` is the start's name (optional with one skill). `finishes` limits which finishes the typed `output` covers (below). |
 | `input` / `output` | `DtoClass` | The typed contract: validated on `execute` and exported with their `schemaHash` in `agboss describe --json`. Without both, `execute` throws `[a2a.no-contract]` (use `send`). |
 | `costPerCall` | `Usd` | Cost per call, charged to the calling step once per call under the call's ledger identity, even when the call fails after the accept. The step records the larger of it and a trusted peer's signed run report. A foreign agent without a `costPerCall` is `[a2a.unpriced-foreign-peer]` (`[a2a.cost-per-call-invalid]` for a bad value). |
 | `mesh` | `A2AMesh` | `A2AMesh.Required` (default with a `target.application`) or `A2AMesh.IfSupported`. |
 | `allowedOrigins` | `string[] \| EnvRef` | Extra origins the card's interfaces may name. |
+| `effect` | `"reads" \| "writes-idempotent" \| "writes-external"` | What a call does to the world, stated once on the agent; `agboss check` verifies the `@Tool` or `@Action` that calls it against it (`"writes-idempotent"` needs a `reason`). A mesh peer counts as protected for an `"idempotent"` step; the direct-reply skill of an endpoint reaches only `"read-only"` tools. |
 | `deps` | `readonly Token[]` | Constructor dependencies, used inside `getHeaders()`. |
 
 The methods: `execute(input, call?)` (typed; one `data` part, or one `text` part for a `WorkflowStartTextDto` start, naming the skill in `message.metadata["https://agboss.dev/a2a/skills/v1"]`); `send(message, call?)` (a text, `{ data }` or parts, returning an `A2ATaskResult` with `task`, `message`, `text`, `data`, `files`, `peer`); `reply(taskId, answer)` for a task that waits for input; `getTask(taskId)`; `cancel(taskId)`; `agentCard()`; `downloadFile(file, { maxSize?, signal? })`. `call.onEvent` receives each event of the remote task while the call waits; a call without a `signal` ends with the running step's; pass `executionContext.signal` explicitly when you want a different one. Every public method of `A2AClient` rejects, never throws before its promise.
@@ -174,18 +176,18 @@ Calls between AGBoss applications carry an envelope of the [mesh extension](/a2a
 `agboss describe --json` lists every `@A2AAgent` under `application.contracts.imports` (target, `usedBy`, input and output with their `schemaHash`, `costPerCall`) and every listed `@A2AEndpoint` under `exports`, an A2A export by its `skill`. Save each neighbour's snapshot as a file and run:
 
 ```bash
-npx agboss check --federation snapshots/
+npx agboss check --against snapshots/
 ```
 
-No network; every consumed contract whose target is among the snapshots is compared field by field, an `@A2AAgent` paired by `(target.application, target.skill)` with the export `skill` of that application: `[federation.missing-target]`, `[federation.incompatible-schema]`, each with the consumer's workflows it affects. An `@A2AAgent` without `target.application` (a foreign agent) is listed with `foreign: true` and never compared. A snapshot saved by 0.1.0 (exports and targets named `start`) is still read.
+`--against` is repeatable and takes a file or a folder of snapshots (`--against a.json --against snapshots/`; a snapshot path with no `--against` before it is a usage error, exit 2). No network; every consumed contract whose target is among the snapshots is compared field by field, an `@A2AAgent` paired by `(target.application, target.skill)` with the export `skill` of that application: `[federation.missing-target]`, `[federation.incompatible-schema]`, each with the consumer's workflows it affects. A problem ends with exit 6, the compatibility layer's (the language's is 3); `gates.yaml` names the same snapshots as `compatibility: { against: [snapshots/] }` for `agboss gate run`. An `@A2AAgent` without `target.application` (a foreign agent) is listed with `foreign: true` and never compared. The 0.1.1 spelling `--federation` is gone.
 
 ## Assembly rules of the client side
 
 | Rule | When |
 | :--- | :--- |
-| `[a2a.unpriced-foreign-peer]` (warning) | an `@A2AAgent` without `target.application` and without `costPerCall` |
+| `[a2a.unpriced-foreign-peer]` | an `@A2AAgent` without `target.application` and without `costPerCall` |
 | `[a2a.cost-per-call-invalid]` | a `costPerCall` that is no amount |
 | `[a2a.unknown-skill]`, `[a2a.schema-mismatch]`, `[a2a.no-contract]` | the card does not match the declared contract |
 | `[a2a.unknown-finish]`, `[a2a.nested-file-field]` | `target.finishes`; a file below the top level of a DTO |
 
-A warning is an error under `agboss check --strict`.
+`[a2a.unpriced-foreign-peer]` is an error at assembly in 0.1.2 (it was a warning): give a free peer `costPerCall: usd(0)`. The `--strict` option of `agboss check` is gone; a project gate turns the remaining warnings into errors with `language: { warnings: error }` in `gates.yaml`.

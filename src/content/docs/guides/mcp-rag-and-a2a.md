@@ -14,7 +14,7 @@ import { createApp, Tool, WorkflowStart } from "@agboss/core";
 import { Text, WorkflowStartTextDto } from "@agboss/core/dto";
 class IssueQuery { @Text() query!: string; }
 class Issues { @Text() text!: string; }
-@Tool({ name: "search_issues", description: "Searches the tracker", input: IssueQuery, output: Issues })
+@Tool({ name: "search_issues", description: "Searches the tracker", effect: "read-only", input: IssueQuery, output: Issues })
 export class SearchIssues {
   execute(): Issues { return { text: "" }; }
 }
@@ -65,6 +65,7 @@ const fsTools = {
   command: "npx",
   args: ["-y", "@modelcontextprotocol/server-filesystem", "./workspace"],
   tools: fsTools,
+  effect: "reads", // what the server does to the world; the read-only tool below is checked against it
 })
 export class FilesystemMcpServer extends McpServerClient<typeof fsTools> {}
 
@@ -72,6 +73,7 @@ export class FilesystemMcpServer extends McpServerClient<typeof fsTools> {}
 @Tool({
   name: "read_file",
   description: "Reads a file from the workspace via MCP",
+  effect: "read-only",
   input: ReadFileInputDto,
   output: ReadFileOutputDto,
   deps: [FilesystemMcpServer],
@@ -233,6 +235,7 @@ export class OrderDeskA2AAgent extends A2AClient<OrderQuestionDto, OrderDeskRepl
 @Tool({
   name: "ask-order-desk-tool",
   description: "Asks the order desk about an order",
+  effect: "idempotent", // a mesh @A2AAgent sends exactly once inside an execution
   input: OrderQuestionDto,
   output: OrderDeskReplyDto,
   timeout: seconds(60), // also the envelope's remaining time
@@ -259,7 +262,7 @@ The 0.1.0 wire is gone, with no shim: `POST <base>/execute`, `/resume` and `/can
 
 In tests, the `a2aServer({ endpoint, authenticator })` fixture of `testWith` serves the app on a loopback listener and returns `{ url }`; any v1.0 client, or a plain JSON-RPC `fetch`, calls it, and `A2AError.CallerRejected` is asserted on `401` / `403` without external network sockets.
 
-## Cross-Service Agent Mesh (the mesh extension, JWS signing, `--federation` & `agboss hub`)
+## Cross-Service Agent Mesh (the mesh extension, JWS signing, `--against` & `agboss hub`)
 
 When multiple AGBoss applications call each other over A2A (`A2AClient` to `a2aHttpListener`) or MCP (`@McpServer` to `@McpEndpoint`), AGBoss propagates an **Agent Mesh Envelope** with no code of yours. Over A2A it travels as the [mesh extension](/a2a/mesh/v1/) `https://agboss.dev/a2a/mesh/v1` in `message.metadata`, with `A2A-Extensions` and a W3C `traceparent`; over MCP it is `_meta["agboss.dev/mesh"]`:
 
@@ -289,20 +292,20 @@ export class BillingMesh {}
 ```
 
 - **Distributed cycle & hop protection:** if `callChain` already contains the receiving `(application, skill)` pair (`Service A -> Service B -> Service A`), or is as long as `@Mesh({ maxHops })` (`8`), the A2A server accepts the message as a `REJECTED` task with `limit.mesh-loop` or `limit.hops`, nothing started, and `A2AClient` rethrows it as the typed **`LimitError.MeshLoop`** (catchable via `.onError(LimitError.MeshLoop, ...)`) or **`LimitError.Hops`**. An agent that does not support the extension (a foreign one) is called without it, and the call says so (`mesh: false`).
-- **Cross-repo contract verification (`--federation`) & AGBoss Mesh Hub (`agboss hub`):** in CI and local operations, verify that all services in an Agent Mesh agree on input/output DTO schemas (an `@A2AAgent` is paired by `(target.application, target.skill)` with the other application's exported skill) and visualize cross-service topology, stitched execution trees (`ExecutionHistoryRepository` + `agboss executions export`), Progressive Crystallization Radar and Blast Radius:
+- **Cross-repo contract verification (`--against`) & AGBoss Mesh Hub (`agboss hub`):** in CI and local operations, verify that all services in an Agent Mesh agree on input/output DTO schemas (an `@A2AAgent` is paired by `(target.application, target.skill)` with the other application's exported skill) and visualize cross-service topology, stitched execution trees (`ExecutionHistoryRepository` + `agboss executions export`), Progressive Crystallization Radar and Blast Radius:
 
 ```bash
-npx agboss check --federation snapshots/
+npx agboss check --against snapshots/
 npx agboss executions export --all-tenants --out .artifacts/records.jsonl
 npx agboss hub show snapshots/ .artifacts/records.jsonl --html .artifacts/hub.html
 npx agboss hub ui snapshots/ .artifacts/records.jsonl
 ```
 
-If an upstream service changes an exposed DTO without updating consumers, `npx agboss check --federation` fails before deployment and prints the cross-service blast radius. The extension specifications are [`a2a/mesh/v1`](/a2a/mesh/v1/) and [`a2a/skills/v1`](/a2a/skills/v1/).
+If an upstream service changes an exposed DTO without updating consumers, `npx agboss check --against snapshots/` fails with exit 6 (the compatibility layer; `--against` is repeatable and takes a file or a folder) before deployment and prints the cross-service blast radius, and `agboss gate run` runs the same comparison from `compatibility: { against: [snapshots/] }` in `gates.yaml`. The extension specifications are [`a2a/mesh/v1`](/a2a/mesh/v1/) and [`a2a/skills/v1`](/a2a/skills/v1/).
 
 ---
 
 ## Standalone Executable Proofs: [`06-enterprise-agent-mesh`](https://github.com/agbossjs/agboss-examples/tree/main/06-enterprise-agent-mesh) & [`03-support-refund-desk`](https://github.com/agbossjs/agboss-examples/tree/main/03-support-refund-desk)
 
-- **[`06-enterprise-agent-mesh`](https://github.com/agbossjs/agboss-examples/tree/main/06-enterprise-agent-mesh):** Demonstrates a 3-service microservice mesh (`apps/1-order-gateway`, `apps/2-billing-a2a` with an A2A endpoint, and `apps/3-catalog-mcp` with an MCP endpoint), Ed25519 signed mesh envelopes, `LimitError.MeshLoop` / `LimitError.Hops` fallback routing, request deduplication, and `agboss check --federation` Blast Radius over `federation/` snapshots.
+- **[`06-enterprise-agent-mesh`](https://github.com/agbossjs/agboss-examples/tree/main/06-enterprise-agent-mesh):** Demonstrates a 3-service microservice mesh (`apps/1-order-gateway`, `apps/2-billing-a2a` with an A2A endpoint, and `apps/3-catalog-mcp` with an MCP endpoint), Ed25519 signed mesh envelopes, `LimitError.MeshLoop` / `LimitError.Hops` fallback routing, request deduplication, and `agboss check --against` Blast Radius over `federation/` snapshots.
 - **[`03-support-refund-desk`](https://github.com/agbossjs/agboss-examples/tree/main/03-support-refund-desk):** Demonstrates an in-memory BM25/TF-IDF section indexer wired into a `@Rag` knowledge base alongside a `@Memory` (see [7 Verified Examples](/examples/verified-examples/)).

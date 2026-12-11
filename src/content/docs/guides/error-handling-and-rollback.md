@@ -57,6 +57,7 @@ export class OrderWorkflow {}
 ```ts title="src/order.components.ts" file=order.components.ts
 import { Action, WorkflowFinish, WorkflowStart, type ActionHandler, type InputOf, type OutputOf, inline } from "@agboss/core";
 import { Text } from "@agboss/core/dto";
+import { seconds } from "@agboss/core/units";
 
 export class OrderRequestDto {
   @Text({ prompt: "order id" })
@@ -85,6 +86,9 @@ export class OrderFailedWorkflowFinish {}
 @Action({
   name: "reserve-stock-action",
   description: "Reserves stock",
+  effect: "at-least-once",
+  reason: "the service takes the call's idempotency key, so a repeat is one effect",
+  timeout: seconds(30),
   input: { order: OrderRequestDto },
   output: StockReservationDto,
 })
@@ -97,6 +101,9 @@ export class ReserveStockAction implements ActionHandler<ReserveStockAction> {
 @Action({
   name: "ship-order-action",
   description: "Books carrier shipment",
+  effect: "at-least-once",
+  reason: "the service takes the call's idempotency key, so a repeat is one effect",
+  timeout: seconds(30),
   input: { reservation: StockReservationDto },
   output: OrderShippedDto,
 })
@@ -109,6 +116,9 @@ export class ShipOrderAction implements ActionHandler<ShipOrderAction> {
 @Action({
   name: "refund-card-action",
   description: "Refunds card charge",
+  effect: "at-least-once",
+  reason: "the service takes the call's idempotency key, so a repeat is one effect",
+  timeout: seconds(30),
   input: { order: OrderRequestDto },
 })
 export class RefundCardAction implements ActionHandler<RefundCardAction> {
@@ -120,6 +130,9 @@ export class RefundCardAction implements ActionHandler<RefundCardAction> {
 @Action({
   name: "release-stock-action",
   description: "Releases reserved stock",
+  effect: "at-least-once",
+  reason: "a repeat of this step is harmless in this example",
+  timeout: seconds(30),
   input: { reservation: StockReservationDto },
 })
 export class ReleaseStockAction implements ActionHandler<ReleaseStockAction> {
@@ -131,6 +144,9 @@ export class ReleaseStockAction implements ActionHandler<ReleaseStockAction> {
 @Action({
   name: "notify-finance-team-action",
   description: "Alerts finance when refund fails",
+  effect: "at-least-once",
+  reason: "a repeat of this step is harmless in this example",
+  timeout: seconds(30),
   input: { order: OrderRequestDto },
 })
 export class NotifyFinanceTeamAction implements ActionHandler<NotifyFinanceTeamAction> {
@@ -212,6 +228,7 @@ AGBoss solves both static rollback completeness and runtime external aborts with
 ```ts file=src/actions/offer.contracts.ts
 import { Action, type ActionHandler, type InputOf } from "@agboss/core";
 import { Text } from "@agboss/core/dto";
+import { seconds } from "@agboss/core/units";
 
 export class OfferDraftDto {
   @Text()
@@ -228,6 +245,9 @@ export class RegisteredOfferDto {
 @Action({
   name: "confirm-offer-action",
   description: "Commits the provisional ATS offer",
+  effect: "at-least-once",
+  reason: "a repeat of this step is harmless in this example",
+  timeout: seconds(30),
   input: { offer: RegisteredOfferDto },
 })
 export class ConfirmOfferAction implements ActionHandler<ConfirmOfferAction> {
@@ -266,10 +286,14 @@ export class OfferSagaWorkflow {}
 ```ts title="src/actions/register-offer.action.ts" file=src/actions/register-offer.action.ts
 import { Action, ExecutionContext, type ActionHandler, type InputOf, type OutputOf } from "@agboss/core";
 import { WithdrawOfferAction } from "./withdraw-offer.action.js";
+import { seconds } from "@agboss/core/units";
 
 @Action({
   name: "register-offer-action",
   description: "Creates a provisional offer in the external ATS; rolled back by WithdrawOfferAction",
+  effect: "at-least-once",
+  reason: "a repeat of this step is harmless in this example",
+  timeout: seconds(30),
   input: { draft: OfferDraftDto },
   output: RegisteredOfferDto,
   compensateWith: WithdrawOfferAction,
@@ -294,10 +318,13 @@ import { RegisteredOfferDto } from "./offer.contracts.js";
 -->
 ```ts title="src/actions/withdraw-offer.action.ts" file=src/actions/withdraw-offer.action.ts
 import { Action, ExecutionContext, type ActionHandler, type InputOf } from "@agboss/core";
+import { seconds } from "@agboss/core/units";
 
 @Action({
   name: "withdraw-offer-action",
   description: "Revokes the provisional ATS offer under a live compensationTimeout cleanup signal",
+  effect: "idempotent",
+  timeout: seconds(30),
   input: { offer: RegisteredOfferDto },
   deps: [ExecutionContext],
 })

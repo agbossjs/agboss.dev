@@ -84,7 +84,7 @@ function geoSitemapEnricher() {
 
 /**
  * starlight-llms-txt applies its `exclude` option to llms-small.txt only, so llms-full.txt would also contain the
- * archived 0.1.0 docs. This Vite transform makes llms-full.txt honour the same `exclude` (set on the plugin below).
+ * archived 0.1.0 and 0.1.1 docs. This Vite transform makes llms-full.txt honour the same `exclude` (set on the plugin below).
  */
 function llmsFullHonoursExclude() {
 	return {
@@ -103,6 +103,8 @@ export default defineConfig({
 	vite: { plugins: [llmsFullHonoursExclude()] },
 	redirects: {
 		'/examples/job-scout': '/examples/verified-examples/',
+		// the 0.1.1 upgrade page is part of the archived 0.1.1 docs; the current docs have the 0.1.2 one
+		'/upgrading-to-0-1-1': '/0.1.1/upgrading-to-0-1-1/',
 		// 0.1.1 renamed or removed these pages' subjects (hard break, no compatibility with 0.1.0)
 		'/reference/compaction': '/reference/memory/',
 		'/reference/channel-role': '/reference/pause-target/',
@@ -146,7 +148,7 @@ export default defineConfig({
 				{
 					label: 'Getting Started',
 					items: [
-						{ label: "What's new in 0.1.1", slug: 'upgrading-to-0-1-1' },
+						{ label: "What's new in 0.1.2", slug: 'upgrading-to-0-1-2' },
 						{ label: 'Why a language', slug: 'vision' },
 						{ label: 'Guarantees', slug: 'guarantees' },
 						{ label: 'Introduction', slug: 'getting-started/introduction' },
@@ -272,20 +274,24 @@ export default defineConfig({
 				Footer: './src/components/Footer.astro',
 			},
 			plugins: [
-				// 0.1.0 (published on npm) lives as a snapshot under src/content/docs/0.1.0 (URLs /0.1.0/...) with its own
-				// sidebar in src/content/versions/0.1.0.json; the current docs (0.1.1) stay at the unprefixed URLs.
+				// 0.1.0 and 0.1.1 (published on npm) live as snapshots under src/content/docs/<version> (URLs /<version>/...)
+				// with their own sidebars in src/content/versions/<version>.json; the current docs (0.1.2) stay at the
+				// unprefixed URLs.
 				starlightVersions({
 					current: { label: RELEASE_META.displayVersion },
-					versions: [{ slug: '0.1.0', label: 'v0.1.0' }],
+					versions: [
+						{ slug: '0.1.1', label: 'v0.1.1' },
+						{ slug: '0.1.0', label: 'v0.1.0' },
+					],
 				}),
 				starlightLlmsTxt({
-					// llms.txt describes the current docs only: the archived 0.1.0 snapshot is not duplicated into it.
-					exclude: ['0.1.0', '0.1.0/**'],
+					// llms.txt describes the current docs only: the archived 0.1.0 and 0.1.1 snapshots are not duplicated into it.
+					exclude: ['0.1.0', '0.1.0/**', '0.1.1', '0.1.1/**'],
 					projectName: 'AGBoss (HarnessDSL)',
 					description:
 						'AGBoss is HarnessDSL: a typed language for agent harnesses, embedded in TypeScript and compiled to LangGraph. A harness is written as typed decorator components (agents, routers, actions, tools, budgets) and flow paths. The compiler, agboss check, rejects a harness that would break in production before any model is called, and the runtime keeps its guarantees under failure: saga compensation, budgets, PII masking, human pauses and multi-instance leases. Verified before they run. Correct when things go wrong. Built to evolve for years.',
 					details:
-						'Install with `npm exec --yes --package=@agboss/cli@0.1.1 -- agboss create my-app`. Six Apache-2.0 packages at 0.1.1: @agboss/core (runtime), @agboss/cli (compiler, generator, dev tools), @agboss/langfuse (Langfuse tracing), and the stores @agboss/postgres, @agboss/mongodb and @agboss/redis for several instances. Workflows use one chained call per line (`onStart(Start).toAgent(Agent).toFinish(Finish)`), DTOs are validated field-decorated classes (`@agboss/core/dto`), settings come from `defineEnv`, and tests run offline with `testWith(App)` and `testUnit(Component)` from `@agboss/core/testing`.',
+						'Install with `npm exec --yes --package=@agboss/cli@0.1.2 -- agboss create my-app`. Six Apache-2.0 packages at 0.1.2: @agboss/core (runtime), @agboss/cli (compiler, generator, dev tools), @agboss/langfuse (Langfuse tracing), and the stores @agboss/postgres, @agboss/mongodb and @agboss/redis for several instances. Workflows use one chained call per line (`onStart(Start).toAgent(Agent).toFinish(Finish)`), DTOs are validated field-decorated classes (`@agboss/core/dto`), settings come from `defineEnv`, and tests run offline with `testWith(App)` and `testUnit(Component)` from `@agboss/core/testing`.',
 					customSets: [
 						{
 							label: 'Core Concepts & HarnessDSL (HDSL)',

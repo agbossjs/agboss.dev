@@ -3,9 +3,9 @@ title: AGBoss
 description: "HarnessDSL is a typed language for agent harnesses, embedded in TypeScript and compiled to LangGraph. Its compiler rejects the harness that would break in production; its runtime keeps every guarantee under failure, proven by tests that break it on purpose."
 template: splash
 banner:
-  content: '<strong>v0.1.1:</strong> run one application on many instances — every guarantee written down with its boundary and the check that proves it. <a href="/guarantees/">Guarantees →</a> · <a href="/examples/verified-examples/">17 executable proofs →</a>'
+  content: '<strong>v0.1.2:</strong> every tool and action declares what a repeat does, every step and model call is bounded, and every guarantee is written down with the check that proves it. <a href="/upgrading-to-0-1-2/">What is new →</a> · <a href="/guarantees/">Guarantees →</a> · <a href="/examples/verified-examples/">17 executable proofs →</a>'
 hero:
-  title: '<span class="hero-eyebrow">HarnessDSL · Apache-2.0 · TypeScript · compiled to LangGraph · v0.1.1</span><span class="hero-headline">A typed language for agent harnesses.</span>'
+  title: '<span class="hero-eyebrow">HarnessDSL · Apache-2.0 · TypeScript · compiled to LangGraph · v0.1.2</span><span class="hero-headline">A typed language for agent harnesses.</span>'
   tagline: '<p class="hero-lead-copy"><strong>Verified before they run. Correct when things go wrong. Built to evolve for years.</strong> AGBoss is the language, its compiler and its runtime: HarnessDSL describes a multi-agent workflow — its data, effects, money and authority — in plain TypeScript, and <code>agboss check</code> rejects the harness that would break in production before any model is called.</p>'
   actions:
     - text: Get Started
@@ -39,13 +39,13 @@ HarnessDSL is to an agent graph what TypeScript was to JavaScript: the same runt
 	<a class="agboss-mission-card agboss-pillar-link" href="/guides/error-handling-and-rollback/">
 		<span class="agboss-mission-kicker">EFFECTS</span>
 		<h3>No side effect without its way back</h3>
-		<p>An action that changes the world declares its undo, and every failure path must reach it: <code>[flow.uncompensated-action]</code>, <code>[flow.uncommitted-action]</code>.</p>
+		<p>Every tool and action declares what a repeat of its call does, an action that changes the world declares its undo, and every failure path must reach it: <code>[effect.undeclared]</code>, <code>[flow.uncompensated-action]</code>, <code>[flow.uncommitted-action]</code>.</p>
 		<span class="agboss-pillar-cta">Compensation →</span>
 	</a>
 	<a class="agboss-mission-card agboss-pillar-link" href="/guides/finops-and-providers/">
 		<span class="agboss-mission-kicker">MONEY AND LIMITS</span>
 		<h3>No run without a ceiling</h3>
-		<p>Every execution, tenant and the application are under a budget, and every loop under a step limit: <code>[budget.tenant-budget-required]</code>, <code>[limits.max-steps-too-low]</code>.</p>
+		<p>Every execution, tenant and the application are under a budget, every loop under a step limit, every step under a timeout and every model call under a token ceiling: <code>[budget.tenant-budget-required]</code>, <code>[limits.max-steps-too-low]</code>, <code>[limits.timeout-required]</code>, <code>[limits.max-tokens-required]</code>.</p>
 		<span class="agboss-pillar-cta">Budgets →</span>
 	</a>
 	<a class="agboss-mission-card agboss-pillar-link" href="/guides/security-and-pii/">
@@ -100,7 +100,7 @@ In raw shared-state graphs, a router branch that skips a required producer compi
 ```ts title="missing-input-fixed.workflow.ts" no-check: concise workflow excerpt from 02-path-scope-proof
 @Workflow({
   name: "missing-input-fixed-workflow",
-  version: "0.1.1",
+  version: "0.1.2",
   historyTtl: Ttl.Forever,
   flow: [
     onStart(MissingInputFixedStart)
@@ -141,7 +141,7 @@ ok: cases/01-missing-input/agboss-fixed/application.ts
 ```ts title="missing-input-broken.workflow.ts" no-check: intentional [input.missing-on-path] example from 02-path-scope-proof
 @Workflow({
   name: "missing-input-broken-workflow",
-  version: "0.1.1",
+  version: "0.1.2",
   historyTtl: Ttl.Forever,
   flow: [
     onStart(MissingInputBrokenStart)
@@ -245,9 +245,22 @@ The same guarantees hold on SQLite in one process, on PostgreSQL across pods, an
   <a href="/examples/verified-examples/"><strong>All 17 executable proofs →</strong></a>
 </p>
 
-## Built to evolve — next, in 0.1.2
+## Built to evolve
 
-A harness is not written once. The task drifts with its users, the graph grows for years, models change underneath it. In HarnessDSL the **invariants** — data paths, effects, budgets, authority — never drift: the compiler holds them. The **expectations** — what a good answer is — follow the task, measured by evaluation and changed only through approved intent. 0.1.2 adds the test gate, subgraph evaluation and the production trace loop that make that evolution safe. [Roadmap →](/roadmap/)
+A harness is not written once. The task drifts with its users, the graph grows for years, models change underneath it. In HarnessDSL the **invariants** — data paths, effects, budgets, authority — never drift: the compiler holds them. The **expectations** — what a good answer is — follow the task, measured by evaluation and changed only through approved intent. 0.1.2 ships the test gate, subgraph evaluation, the signed eval baseline and the production trace loop that make that evolution safe. [What is new in 0.1.2 →](/upgrading-to-0-1-2/) · [Roadmap →](/roadmap/)
+
+## Which packages are there?
+
+AGBoss is six Apache-2.0 packages, all at `0.1.2`:
+
+| Package | Role |
+| :--- | :--- |
+| [`@agboss/core`](https://www.npmjs.com/package/@agboss/core) | The production runtime: decorators, execution graph, DI container, store contracts, testing, evaluation |
+| [`@agboss/cli`](https://www.npmjs.com/package/@agboss/cli) | The compiler and tools: `agboss check`, `create`, `generate`, `describe`, `chat`, `eval`, `gate` |
+| [`@agboss/langfuse`](https://www.npmjs.com/package/@agboss/langfuse) | Langfuse tracing for the PII-masked OpenTelemetry spans |
+| [`@agboss/postgres`](https://www.npmjs.com/package/@agboss/postgres) | PostgreSQL stores: leases, checkpoints, records, queue, A2A tasks |
+| [`@agboss/mongodb`](https://www.npmjs.com/package/@agboss/mongodb) | MongoDB stores on a replica set |
+| [`@agboss/redis`](https://www.npmjs.com/package/@agboss/redis) | Redis coordination: leases, child queue, rate limits on a durable primary |
 
 ## How you build it
 

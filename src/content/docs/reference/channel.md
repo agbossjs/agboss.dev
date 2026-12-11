@@ -123,6 +123,8 @@ import {
 @Tool({
   name: "refund_card_payment",
   description: "Issues a customer card refund after Slack approval",
+  effect: "at-least-once",
+  reason: "the service takes the call's idempotency key, so a repeat is one effect",
   input: RefundInputDto,
   output: RefundReceiptDto,
   approval: RefundToolApproval, // the target, never the channel
@@ -148,6 +150,7 @@ import { RefundCardPaymentTool } from "./tools/refund-card-payment.tool.js";
   description: "OpenRouter",
   driver: OpenRouterDriver({ apiKey: secret("OPENROUTER_API_KEY") }),
   timeout: minutes(2),
+  maxStreamDuration: minutes(5),
   cost: ModelCost.fromResponse(),
 })
 export class SupportModelProvider {}

@@ -196,5 +196,5 @@ Every `@Budget` limits something in exactly one place: constants in the decorato
 | `usd(amount)` & `Usd` | `"@agboss/core/units"` | Exact monetary unit factory required for all budget caps and spend reporting. |
 | `LimitError.Budget` & `LimitError.Budget` | `"@agboss/core"` | Carry `unit` (`BudgetUnit.Usd` or `Tokens`), `maxSpend?`, `spent`, `maxTokens?` and `usedTokens`. A counter is keyed by the budget's name, scope key and period — never by a workflow — so workflows sharing one budget share one cap. |
 | `SpendRecorder` | `"@agboss/core"` | Injected into `@Tool` and `@Action` classes via `deps: [SpendRecorder]` to count paid external API calls toward `@Budget` caps. |
-| `CostLedgerRepository` & `SqliteCostLedgerRepository` | `"@agboss/core"` | Atomic multi-instance ledger storing period and execution spend counters; required in production (`agboss check --strict`). |
+| `CostLedgerRepository` & `SqliteCostLedgerRepository` | `"@agboss/core"` | Atomic multi-instance ledger storing period and execution spend counters; required in production. |
 | `LimitError.Budget` | `"@agboss/core"` | Thrown when a pre-call reservation or post-call spend exceeds any active `@Budget` ceiling. |

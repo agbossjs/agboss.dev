@@ -5,7 +5,7 @@ description: Build, statically verify with agboss check, run, and unit-test your
 
 Building an AGBoss application takes four small building blocks: `@WorkflowStart` and `@WorkflowFinish` endpoints typed with DTOs from `@agboss/core/dto`, an `@Agent` (or `@Action` / `@Router`) component, a `@Workflow` module whose **HarnessDSL (`HDSL`)** `flow` chains steps one call per line, and an `@Application` entry point with `@Budget` ceilings booted via `createApp`.
 
-> **Current Release (`v0.1.1`):** `@agboss/core@0.1.1` and `@agboss/cli@0.1.1` are published on `registry.npmjs.org`. Run `npx --yes --package=@agboss/cli agboss create my-app` to scaffold a new project or clone [`agbossjs/agboss-examples`](https://github.com/agbossjs/agboss-examples) (`cd 01-hello-agboss && npm install`) to run the verified starter.
+> **Current Release (`v0.1.2`):** `@agboss/core@0.1.2` and `@agboss/cli@0.1.2` are published on `registry.npmjs.org`. Run `npx --yes --package=@agboss/cli agboss create my-app` to scaffold a new project or clone [`agbossjs/agboss-examples`](https://github.com/agbossjs/agboss-examples) (`cd 01-hello-agboss && npm install`) to run the verified starter.
 
 ### Progressive Learning Path
 
@@ -26,7 +26,7 @@ cd my-app
 npm install
 ```
 
-`npx --yes --package=@agboss/cli agboss create my-app` (also available via `npm exec --yes --package=@agboss/cli -- agboss create my-app`) creates a project with `@agboss/core` in `dependencies`, `@agboss/cli` in `devDependencies`, `AGENTS.md`, and `CLAUDE.md` (`@AGENTS.md`). Running `npm install` runs `"postinstall": "npm run types"` (`agboss check`), which generates `.agboss/types.d.ts` and unpacks 13 AI coding skill references into `.claude/skills/agboss/` (`SKILL.md` + `references/01..13`).
+`npx --yes --package=@agboss/cli agboss create my-app` (also available via `npm exec --yes --package=@agboss/cli -- agboss create my-app`) creates a project with `@agboss/core` in `dependencies`, `@agboss/cli` in `devDependencies`, `AGENTS.md`, and `CLAUDE.md` (`@AGENTS.md`). Running `npm install` runs `"postinstall": "npm run types"` (`agboss check`), which generates `.agboss/types.d.ts` and unpacks the bundled AI coding skills (`agboss`, `agboss-pipeline`, `agboss-evolve`) into `.agents/skills/<name>/`, linked from `.claude/skills/<name>`.
 
 ### Option 2 — Add to an existing project
 
@@ -54,6 +54,7 @@ import { minutes, usd, type Usd } from "@agboss/core/units";
   description: "OpenRouter — many chat models behind one OpenAI-compatible API",
   driver: OpenRouterDriver({ apiKey: secret("OPENROUTER_API_KEY") }),
   timeout: minutes(2),
+  maxStreamDuration: minutes(5),
   cost: ModelCost.fromResponse(),
 })
 export class OpenRouterModelProvider {}
@@ -150,7 +151,7 @@ export async function runOnce() {
 }
 ```
 
-Three things in this file are new in 0.1.1 and each fails `agboss check` when left out: the workflow's `historyTtl` (how long the history of its finished executions is kept: a duration such as `days(90)`, `Ttl.Forever` or `Ttl.None`), the application's `modelProvider` (the provider of every model that names none), and the `inline(…)` around a prompt that is text in the class (a file prompt is the path `"./support.prompt.md"`).
+Three things in this file are required and each fails `agboss check` when left out: the workflow's `historyTtl` (how long the history of its finished executions is kept: a duration such as `days(90)`, `Ttl.Forever` or `Ttl.None`), the application's `modelProvider` (the provider of every model that names none), and the `inline(…)` around a prompt that is text in the class (a file prompt is the path `"./support.prompt.md"`).
 
 ```ts title="test/support.workflow.test.ts" file=test/support.workflow.test.ts
 import { expect } from "vitest";

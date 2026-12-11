@@ -56,6 +56,8 @@ export class SupportExecutionContext extends ExecutionContext {
 @Tool({
   name: "issue_credit",
   description: "Issues a tenant-scoped credit using ExecutionContext idempotencyKey",
+  effect: "at-least-once",
+  reason: "a repeated call is harmless in this example",
   input: CreditRequestDto,
   output: CreditReceiptDto,
   deps: [SupportExecutionContext, SupportTenantContext],

@@ -34,13 +34,14 @@ import {
 } from "@agboss/core";
 import { Bool, Integer, Text } from "@agboss/core/dto";
 import { ModelCost, ModelProvider, OpenRouterDriver } from "@agboss/core/models";
-import { minutes, usd, type Usd } from "@agboss/core/units";
+import { minutes, seconds, type Usd, usd } from "@agboss/core/units";
 
 @ModelProvider({
   name: "review-model-provider",
   description: "OpenRouter",
   driver: OpenRouterDriver({ apiKey: secret("OPENROUTER_API_KEY") }),
   timeout: minutes(2),
+  maxStreamDuration: minutes(5),
   cost: ModelCost.fromResponse(),
 })
 export class ReviewModelProvider {}
@@ -111,7 +112,7 @@ export class LegalAgent {}
 })
 export class BackupAuditAgent {}
 
-@Arbiter({ name: "review-quorum-arbiter" })
+@Arbiter({ name: "review-quorum-arbiter", timeout: seconds(5) })
 export class ReviewQuorumArbiter {
   @Arbitrate(SecurityAgent)
   fromSecurity(v: SecurityVerdictDto): boolean {
@@ -128,6 +129,8 @@ export class ReviewQuorumArbiter {
 @Action({
   name: "merge-primary-verdicts-action",
   description: "Merges primary security and legal verdicts",
+  effect: "read-only",
+  timeout: seconds(30),
   input: { security: SecurityVerdictDto, legal: LegalVerdictDto },
   output: ApprovedProposalDto,
 })
@@ -140,6 +143,8 @@ export class MergePrimaryVerdictsAction implements ActionHandler<MergePrimaryVer
 @Action({
   name: "merge-fallback-verdicts-action",
   description: "Merges security and backup audit verdicts",
+  effect: "read-only",
+  timeout: seconds(30),
   input: { security: SecurityVerdictDto, backup: BackupVerdictDto },
   output: ApprovedProposalDto,
 })
@@ -152,6 +157,9 @@ export class MergeFallbackVerdictsAction implements ActionHandler<MergeFallbackV
 @Action({
   name: "record-quorum-failure-action",
   description: "Records quorum failure",
+  effect: "at-least-once",
+  reason: "a duplicate failure record is acceptable",
+  timeout: seconds(30),
   input: { proposal: ProposalDto },
 })
 export class RecordQuorumFailureAction implements ActionHandler<RecordQuorumFailureAction> {
@@ -179,7 +187,6 @@ export class ReviewApplication {}
 -->
 ```ts title="src/workflows/parallel-review.workflow.ts" file=src/parallel-review.workflow.ts
 import { StepError, Workflow, onStart, toAction, toAgent, toFinish, Ttl } from "@agboss/core";
-import { seconds } from "@agboss/core/units";
 
 @Workflow({
   name: "parallel-review-workflow",
@@ -247,6 +254,7 @@ test("reaches priority-2 quorum when SecurityAgent and BackupAuditAgent finish f
 A workflow can invoke a modular child workflow (`.toWorkflow(ChildWorkflow)`) or recursively invoke itself with a thunk of its own class (`toWorkflow(() => Self)`; `ThisWorkflow` is gone) either deterministically or as a model-driven option:
 
 <!-- snippet-context
+import { seconds } from "@agboss/core/units";
 import { Action, Agent, WorkflowFinish, WorkflowStart, listOf, oneOf, onStart, type ActionHandler, type InputOf, type OutputOf, inline, Ttl, Workflow } from "@agboss/core";
 import { List, Text } from "@agboss/core/dto";
 export class TopicDto { @Text() topic!: string; }
@@ -282,6 +290,8 @@ export class DecomposeTopicAgent {}
 @Action({
   name: "extract-sub-topics-action",
   description: "Extracts sub-topic list for parallel fan-out",
+  effect: "read-only",
+  timeout: seconds(30),
   input: { subTopics: SubTopicsDto },
   output: listOf(TopicDto),
 })
@@ -293,6 +303,8 @@ export class ExtractSubTopicsAction implements ActionHandler<ExtractSubTopicsAct
 @Action({
   name: "merge-findings-action",
   description: "Merges sub-topic summaries",
+  effect: "read-only",
+  timeout: seconds(30),
   input: { summaries: listOf(VerifiedSummaryDto) },
   output: VerifiedSummaryDto,
 })

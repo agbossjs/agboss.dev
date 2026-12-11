@@ -76,6 +76,7 @@ ATTEMPT 2: Same-Task Checkpoint Takeover & Two-Layer Zombie Worker Fencing
 - **Role segregation (`@Action` vs `@Agent`):** Deterministic steps (`DecomposeReleaseTasksAction`, `CompensateReleaseCandidateAction`, `PromoteReleaseArtifactsAction`) handle filesystem and database mutations, while `ReleaseRecoveryPlannerAgent` (`model: "openai/gpt-4o-mini"`) runs **only after** compensation completes, querying diagnostics via `InspectFailedAttemptTool` to produce a typed `RecoveryPlanDto`.
 
 <!-- snippet-context
+import { seconds } from "@agboss/core/units";
 import {
   AGBossError,
   Action,
@@ -106,14 +107,14 @@ export class ModuleWorkerWorkflowFinish {}
 @WorkflowFinish({ name: "module-failed-workflow-finish", description: "Module failed", output: ModuleFailedDto })
 export class ModuleFailedWorkflowFinish {}
 
-@Action({ name: "prepare-module-candidate-action", description: "Step 1: compile candidate", input: { task: ModuleTaskDto }, output: PreparedModuleCandidateDto })
+@Action({ name: "prepare-module-candidate-action", description: "Step 1: compile candidate", effect: "read-only", timeout: seconds(30), input: { task: ModuleTaskDto }, output: PreparedModuleCandidateDto })
 export class PrepareModuleCandidateAction implements ActionHandler<PrepareModuleCandidateAction> {
   async execute(input: InputOf<PrepareModuleCandidateAction>): Promise<OutputOf<PrepareModuleCandidateAction>> {
     return { logicalTaskId: input.task.logicalTaskId, moduleName: input.task.moduleName };
   }
 }
 
-@Action({ name: "mark-module-failed-action", description: "Records module failure", input: { task: ModuleTaskDto }, output: ModuleFailedDto })
+@Action({ name: "mark-module-failed-action", description: "Records module failure", effect: "at-least-once", reason: "a repeat of this step is harmless in this example", timeout: seconds(30), input: { task: ModuleTaskDto }, output: ModuleFailedDto })
 export class MarkModuleFailedAction implements ActionHandler<MarkModuleFailedAction> {
   async execute(input: InputOf<MarkModuleFailedAction>): Promise<OutputOf<MarkModuleFailedAction>> {
     return { reason: `Failed ${input.task.moduleName}` };
@@ -129,7 +130,7 @@ export class ReleaseCoordinatorWorkflowFinish {}
 @WorkflowFinish({ name: "release-recovery-planned-workflow-finish", description: "Recovery plan ready", output: RecoveryPlanDto })
 export class ReleaseRecoveryPlannedWorkflowFinish {}
 
-@Action({ name: "decompose-release-tasks-action", description: "Splits release into module tasks", input: { request: ReleaseRequestDto }, output: listOf(ModuleTaskDto) })
+@Action({ name: "decompose-release-tasks-action", description: "Splits release into module tasks", effect: "read-only", timeout: seconds(30), input: { request: ReleaseRequestDto }, output: listOf(ModuleTaskDto) })
 export class DecomposeReleaseTasksAction implements ActionHandler<DecomposeReleaseTasksAction> {
   async execute(input: InputOf<DecomposeReleaseTasksAction>): Promise<OutputOf<DecomposeReleaseTasksAction>> {
     return [
@@ -140,7 +141,7 @@ export class DecomposeReleaseTasksAction implements ActionHandler<DecomposeRelea
   }
 }
 
-@Action({ name: "compensate-release-candidate-action", description: "Deletes staged files and marks candidate COMPENSATED", input: { candidate: LockedReleaseCandidateDto } })
+@Action({ name: "compensate-release-candidate-action", description: "Deletes staged files and marks candidate COMPENSATED", effect: "idempotent", timeout: seconds(30), input: { candidate: LockedReleaseCandidateDto } })
 export class CompensateReleaseCandidateAction implements ActionHandler<CompensateReleaseCandidateAction> {
   async execute(input: InputOf<CompensateReleaseCandidateAction>): Promise<void> {
     void input.candidate.candidateLockId;
@@ -150,6 +151,9 @@ export class CompensateReleaseCandidateAction implements ActionHandler<Compensat
 @Action({
   name: "lock-release-candidate-action",
   description: "Locks staged artifacts into a release candidate",
+  effect: "at-least-once",
+  reason: "a repeated lock of the same candidate yields the same lock id",
+  timeout: seconds(30),
   input: {
     releaseRequest: ReleaseRequestDto,
     moduleOutcomes: listOf(StagedModuleArtifactDto, ModuleFailedDto), // the join: one polymorphic list
@@ -163,7 +167,7 @@ export class LockReleaseCandidateAction implements ActionHandler<LockReleaseCand
   }
 }
 
-@Action({ name: "verify-release-smoke-gate-action", description: "Verifies ABI compatibility smoke gate", input: { request: ReleaseRequestDto, locked: LockedReleaseCandidateDto } })
+@Action({ name: "verify-release-smoke-gate-action", description: "Verifies ABI compatibility smoke gate", effect: "read-only", timeout: seconds(30), input: { request: ReleaseRequestDto, locked: LockedReleaseCandidateDto } })
 export class VerifyReleaseSmokeGateAction implements ActionHandler<VerifyReleaseSmokeGateAction> {
   async execute(input: InputOf<VerifyReleaseSmokeGateAction>): Promise<void> {
     if (!input.request.buildFlags.includes("--abi-compat=v2")) {
@@ -172,14 +176,14 @@ export class VerifyReleaseSmokeGateAction implements ActionHandler<VerifyRelease
   }
 }
 
-@Action({ name: "summarize-compensated-attempt-action", description: "Summarizes rollback state", input: { locked: LockedReleaseCandidateDto }, output: CompensatedReleaseCandidateDto })
+@Action({ name: "summarize-compensated-attempt-action", description: "Summarizes rollback state", effect: "read-only", timeout: seconds(30), input: { locked: LockedReleaseCandidateDto }, output: CompensatedReleaseCandidateDto })
 export class SummarizeCompensatedAttemptAction implements ActionHandler<SummarizeCompensatedAttemptAction> {
   async execute(input: InputOf<SummarizeCompensatedAttemptAction>): Promise<OutputOf<SummarizeCompensatedAttemptAction>> {
     return { gateFailureDiagnostic: `Compensated ${input.locked.candidateLockId}; missing --abi-compat=v2` };
   }
 }
 
-@Tool({ name: "inspect-failed-attempt-tool", description: "Queries SQLite release ledger for compensation verification", input: InspectAttemptInputDto, output: InspectAttemptOutputDto })
+@Tool({ name: "inspect-failed-attempt-tool", description: "Queries SQLite release ledger for compensation verification", effect: "read-only", input: InspectAttemptInputDto, output: InspectAttemptOutputDto })
 export class InspectFailedAttemptTool {
   async execute(input: InspectAttemptInputDto): Promise<InspectAttemptOutputDto> {
     return { diagnostic: `allCompensated=true for ${input.releaseId}; required flag --abi-compat=v2` };
@@ -200,7 +204,7 @@ export class InspectFailedAttemptTool {
 })
 export class ReleaseRecoveryPlannerAgent {}
 
-@Action({ name: "promote-release-artifacts-action", description: "Writes final release-manifest.json", input: { locked: LockedReleaseCandidateDto }, output: ReleaseSummaryDto })
+@Action({ name: "promote-release-artifacts-action", description: "Writes final release-manifest.json", effect: "at-least-once", reason: "rewriting the same manifest file is a no-op", timeout: seconds(30), input: { locked: LockedReleaseCandidateDto }, output: ReleaseSummaryDto })
 export class PromoteReleaseArtifactsAction implements ActionHandler<PromoteReleaseArtifactsAction> {
   async execute(input: InputOf<PromoteReleaseArtifactsAction>): Promise<OutputOf<PromoteReleaseArtifactsAction>> {
     return { manifestPath: `promoted/${input.locked.candidateLockId}/release-manifest.json` };
@@ -383,6 +387,7 @@ import {
   type InputOf,
   type OutputOf,
 } from "@agboss/core";
+import { seconds } from "@agboss/core/units";
 
 export class StaleLeaseFenceError extends AGBossError {
   static override readonly code = "release.stale_lease_fence";
@@ -427,6 +432,9 @@ export class ReleaseLedgerFencingService {
 @Action({
   name: "stage-module-artifact-action",
   description: "Commits a lease-fenced artifact record using leaseEpoch and step.idempotencyKey",
+  effect: "at-least-once",
+  reason: "the artifact record is lease-fenced, so a repeat by a stale holder is refused",
+  timeout: seconds(30),
   input: { preparedCandidate: PreparedModuleCandidateDto },
   output: StagedModuleArtifactDto,
   deps: [ReleaseLedgerFencingService, ExecutionContext],
@@ -616,6 +624,7 @@ The repository enforces strict `<kind>/<name>.<kind>.<ext>` role separation (`1 
 :::note[Guarantee boundaries & shared storage scope]
 - **Two-Layer Fencing Contract:** AGBoss protects runtime lease ownership, LIFO compensation orchestration, checkpoint recovery, and `LeasedCheckpointSaver` writes; the application's ledger enforces external side-effect fencing (`leaseEpoch` + `step.idempotencyKey`) and physical file cleanup.
 - **At-Least-Once Execution with Idempotent Effects (Not "Exactly-Once"):** Lease takeover replays unfinished steps *at-least-once* from the last committed checkpoint; duplicate external commits are prevented by deterministic `step.idempotencyKey` values and monotonic `leaseEpoch` fencing.
+- **Every step states what a repeat does, and has a clock (0.1.2):** each `@Action` and `@Tool` of the showcase declares `effect` (`"read-only"`, or `"at-least-once"` with the `reason` its repeat is accepted for; `"idempotent"` needs `Idempotency`) and a `timeout`, so the replay after a takeover is a declared and printed (`agboss describe`) property, and `agboss check` verifies it against the services the step reaches. A step past its `timeout` fails as `StepError.ActionOutcomeUnknown`. See [`@Action`](/reference/action/) and [`@Tool`](/reference/tool/), and [Several instances](https://github.com/agbossjs/agboss/wiki/Several-instances) for the lease and takeover rules.
 - **Reversible Compensation vs. Hard-Kill Recovery:** Saga compensation undoes reversible staging operations in an active workflow before routing `ReleaseGateFailedError`, whereas a hard-killed worker (`SIGKILL` / `exit 137`) does not execute in-process compensation on death—its lease expires and a surviving worker resumes from the last committed checkpoint.
 - **Fixed Worker Pool & Single-Host SQLite WAL:** The showcase distributes and recovers work across a fixed pool of workers (not dynamic autoscaling) sharing a local SQLite database in `WAL` mode on a single host (local processes, Docker Compose volume, or single-node `kind`). Multi-node distributed deployments across separate hosts require network-backed storage repositories (such as PostgreSQL) implementing the same monotonic `leaseEpoch` fencing contract (see [Multi-Instance, Leases & SQLite](/guides/persistence-and-recovery/)).
 :::

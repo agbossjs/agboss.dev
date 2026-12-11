@@ -1,9 +1,9 @@
 ---
 title: "Loop 0–1: Deterministic Harness, Unit Runners & VCR Lock"
-description: "Verify graph and mesh contracts in Loop 0 (agboss check --federation) and harness logic in Loop 1 (npm test) with testWith, testUnit runners, and VCR locks."
+description: "Verify graph and mesh contracts in Loop 0 (agboss check --against) and harness logic in Loop 1 (npm test) with testWith, testAgent, testUnit runners, and VCR locks."
 ---
 
-In the AGBoss [5-Loop Cost & Determinism Verification Funnel](/concepts/verification-funnel/), **Loop 0 (`$ agboss check --federation`, `< 1s`, `$0`)** proves graph topology and cross-service mesh contracts at compile time, while **Loop 1 (`npm test`, `~3s`, `$0`)** tests your entire TypeScript harness (`@Action`, `@Tool`, `@ToolInterceptor`, code `@Router` and `@Arbiter`, `@PiiPolicy`, `@Memory`, queues, retries, and LIFO sagas) without calling a live LLM. Together, `@agboss/core/testing` provides `testWith(Application)` on a deterministic `VirtualClock`, one isolated unit runner (`testUnit`) for every component kind, `ModelFailure` chaos injection, and VCR cassettes locked to [Loop 2 live PR evals](/guides/evaluation-and-profiles/) via `promptHash` and `schemaHash` (`[vcr.stale-cassette]`).
+In the AGBoss [5-Loop Cost & Determinism Verification Funnel](/concepts/verification-funnel/), **Loop 0 (`$ agboss check`, plus `--against` for mesh contracts, `< 1s`, `$0`)** proves graph topology and cross-service mesh contracts at compile time, while **Loop 1 (`npm test`, `~3s`, `$0`)** tests your entire TypeScript harness (`@Action`, `@Tool`, `@ToolInterceptor`, code `@Router` and `@Arbiter`, `@PiiPolicy`, `@Memory`, queues, retries, and LIFO sagas) without calling a live LLM. Together, `@agboss/core/testing` provides `testWith(Application)` on a deterministic `VirtualClock`, one isolated unit runner (`testUnit`) for every component kind, `testAgent(Agent)` for one agent without a workflow, `ModelFailure` chaos injection, and VCR cassettes locked to [Loop 2 live PR evals](/guides/evaluation-and-profiles/) via `promptHash` and `schemaHash` (`[vcr.stale-cassette]`, reported by `agboss gate check`).
 
 ---
 
@@ -11,7 +11,7 @@ In the AGBoss [5-Loop Cost & Determinism Verification Funnel](/concepts/verifica
 
 | Loop | Command | Latency & Cost | Objects Verified | Lock to Next Loop |
 | :--- | :--- | :--- | :--- | :--- |
-| **Loop 0: Static Proof** | `$ agboss check --federation` | `< 1s` · **`$0`** (every save & first CI step) | **Object 1 (Topology & Mesh Contracts):** Path Scope dominance (`[input.missing-on-path]`), outdating of stale values (`[input.outdated-on-path]`), LIFO saga compensations (`[flow.uncompensated-action]`), and Agent Mesh schemas | Emits `.agboss/types.d.ts` required for Loop 1 |
+| **Loop 0: Static Proof** | `$ agboss check` (`--against <snapshots>` for the mesh) | `< 1s` · **`$0`** (every save & first CI step) | **Object 1 (Topology & Mesh Contracts):** Path Scope dominance (`[input.missing-on-path]`), outdating of stale values (`[input.outdated-on-path]`), LIFO saga compensations (`[flow.uncompensated-action]`), and Agent Mesh schemas | Emits `.agboss/types.d.ts` required for Loop 1 |
 | **Loop 1: Deterministic Harness & Chaos** | `npm test` (`@agboss/core/testing` + VCR) | `~3s` · **`$0`** (every commit; no live LLM) | **Object 2 (Harness Code):** `testUnit` runners, full-graph `testWith(App)` with `mockModel`, `ModelFailure` chaos (`429`, timeouts, truncated JSON), `TestConcurrency.inOrder`, and multi-pod `{ instances: 2 }` leases | **`[vcr.stale-cassette]`** (`promptHash` + `schemaHash`) triggers [Loop 2 PR Smoke Gate](/guides/evaluation-and-profiles/) whenever a prompt or DTO schema changes |
 
 ---
@@ -23,7 +23,7 @@ In the AGBoss [5-Loop Cost & Determinism Verification Funnel](/concepts/verifica
 <!-- snippet-context
 import { Tool, WorkflowFinish, WorkflowStart } from "@agboss/core";
 import { WorkflowFinishTextDto, WorkflowStartTextDto } from "@agboss/core/dto";
-@Tool({ name: "lookup_order", description: "Looks up order", input: WorkflowStartTextDto, output: WorkflowFinishTextDto })
+@Tool({ name: "lookup_order", description: "Looks up order", effect: "at-least-once", reason: "the service takes the call's idempotency key, so a repeat is one effect", input: WorkflowStartTextDto, output: WorkflowFinishTextDto })
 export class LookupOrderTool {
   execute({ text }: WorkflowStartTextDto): Promise<WorkflowFinishTextDto> { return Promise.resolve({ text }); }
 }
@@ -161,7 +161,7 @@ it("a grounded reply passes the decision judge", async () => {
 ## How should I test an AGBoss application?
 
 1. **Test your graph code in `npm test`, and test prompt behavior in Evals:**
-   A scripted `mockModel(Agent)` reply proves that **your workflow graph, DTO contracts, error edges, and compensators** behave deterministically given any sequence of model decisions. Never assert what a real LLM "would answer" inside a unit test; instead, assert what your step **sent** to the model (`mockModel(Agent).requests`, `toHaveBeenAskedWith`) and use [Evals & Golden Sets](/guides/evaluation-and-profiles/) (`agboss eval`, `agboss compare`) to evaluate prompt changes on real models.
+   A scripted `mockModel(Agent)` reply proves that **your workflow graph, DTO contracts, error edges, and compensators** behave deterministically given any sequence of model decisions. Never assert what a real LLM "would answer" inside a unit test; instead, assert what your step **sent** to the model (`mockModel(Agent).requests`, `toHaveBeenAskedWith`) and use [Evals & signed baselines](/guides/evaluation-and-profiles/) (`agboss eval run`) to evaluate prompt changes on real models.
 2. **Deterministic parallel ordering (`TestConcurrency`):**
    Parallel branches (`.inParallel([…])`, `.forEachItem(…)`) run one at a time in declaration order by default (`TestConcurrency.Sequential`). To reproduce a specific parallel race or quorum arrival order without flaky `setTimeout` sleeps, pass `concurrency: TestConcurrency.inOrder([step(FastAgent), step(SlowAgent)])` to `testWith`.
 3. **Zero wall-clock waits (`VirtualClock`):**
@@ -182,11 +182,44 @@ When testing a single component's logic — such as a PII policy, a tool interce
 | `testUnit(ActionClass, opts?)` | [`@Action`](/reference/action/) | Deterministic step logic, `SpendRecorder` entries, and `execute(input)` output |
 | `testUnit(RouterClass, opts?)` | [`@Router`](/reference/router/) | Model or code route selection (a model router with `routeTo`, a code router by its `route()`) |
 | `testUnit(ArbiterClass, opts?)` | [`@Arbiter`](/reference/arbiter/) | Quorum answer acceptance across `@Arbitrate(Agent)` or `decideWith` model criteria |
-| `testUnit(RagClass, opts?)` | [`@Rag`](/reference/rag/) | `search(query, { topK })` results and reported `rag:<name>` spend |
+| `testUnit(RagClass, opts?)` | [`@Rag`](/reference/rag/) | `retrieve(query, { topK })` results and reported `rag:<name>` spend; `{ documents }` swaps the read for an in-memory index of the documents you list |
 | `testUnit(JudgeClass, opts?)` | [`@Judge`](/reference/judge/) | Quality gate `judge({ output, variant, task, attempt, toolCalls })` with `decideWith`, `replyWith`, or code logic |
 | `testUnit(MemoryClass, opts?)` | [`@Memory`](/reference/memory/) | Single-step memory compaction (`CompactionInput` $\to$ `{ summaries, requests }`) across `SummaryQueue`, `SingleSummary`, or a `compact()` of your own, verifying that critical constraints are passed and preserved |
 | `testUnit(Policies, opts?)` | [`@PiiPolicy`](/reference/pii-policy/) | Assembly rule checks, `mask(text)` token generation, and `reveal(text)` restoration |
 | `testUnit(GuardrailClass, opts?)` | [`@InputGuardrail` / `@OutputGuardrail`](/reference/guardrail/) | Pre-model and post-model safety refusal checks (a model guardrail with `decideWith`, a code guardrail by its `check(content)`) |
+
+### One agent without a workflow: `testAgent(Agent)`
+
+`testAgent(Agent, options?)` runs one `@Agent` on its own at `$0`. You write no `@Workflow` or `@Application`: the test assembles a workflow of one agent around it, with the services its tools, judges and guardrails reach through `deps` and budgets far above what a scripted test spends. Naming `{ workflow: DeskWorkflow }` runs the agent as that workflow configures it.
+
+```ts no-check: DeskAgent, LookupTool and the other classes are the project's own
+const agent = await testAgent(DeskAgent, { components: [DeskModelProvider], modelProvider: DeskModelProvider });
+agent.mockModel().thenReturn(callTool(LookupTool, { orderId: "9" }), replyWith(DeskAnswerDto, { text: "It arrived broken." }));
+
+const run = await agent.run("Where is order 9?", { tenant: { tenantId: "acme" } });
+
+expect(run.answer).toMatchObject({ text: "It arrived broken." });
+expect(run.toolCalls).toHaveLength(1);
+```
+
+`await agent(input)` is the reply, `agent.run(input)` an `AgentRun` (`answer`, `toolCalls`, `judgeVerdicts`, `spend`), and `agent.renderPrompt(input)` shows what the model reads before its first turn.
+
+### Retrieval: `testUnit(Rag, { documents })` and `toMatchRetrieval`
+
+A knowledge base is tested without an index service: `testUnit(Rag, { documents: [{ id, source, text }] })` replaces its read with an in-memory SQLite FTS5 index of the documents (the real chunking and BM25 ranking), while the reranker, scope rules and spend stay the pipeline's. State what the retrieval must show with the matcher `toMatchRetrieval({ requiredDocIds?, requiredSources?, forbiddenDocIds?, minRecallAtK?, k? })`; an eval case's `retrieval` field takes the same contract, so a unit test and an `@EvalSuite` case judge a search the same way.
+
+```ts no-check: HandbookRag is the project's own @Rag
+const runSearch = testUnit(HandbookRag, {
+  documents: [
+    { id: "leave-1", source: "leave.md", text: "Employees get 25 days of paid leave." },
+    { id: "pay-1", source: "pay.md", text: "Salary is paid on the 25th." },
+  ],
+});
+
+const result = await runSearch("how many days of leave", { topK: 3 });
+
+expect(result).toMatchRetrieval({ requiredDocIds: ["leave-1"], forbiddenDocIds: ["pay-1"], k: 1 });
+```
 
 ---
 
@@ -223,15 +256,15 @@ export class OrderIdDto {
   @Text({ prompt: "Order ID" })
   orderId!: string;
 }
-@Tool({ name: "get-order-tool", description: "Gets order", input: OrderIdDto, output: OrderIdDto })
+@Tool({ name: "get-order-tool", description: "Gets order", effect: "at-least-once", reason: "the service takes the call's idempotency key, so a repeat is one effect", input: OrderIdDto, output: OrderIdDto })
 export class GetOrderTool {
   execute(input: OrderIdDto): Promise<OrderIdDto> { return Promise.resolve(input); }
 }
-@Tool({ name: "check-policy-tool", description: "Checks policy", input: OrderIdDto, output: OrderIdDto })
+@Tool({ name: "check-policy-tool", description: "Checks policy", effect: "read-only", input: OrderIdDto, output: OrderIdDto })
 export class CheckPolicyTool {
   execute(input: OrderIdDto): Promise<OrderIdDto> { return Promise.resolve(input); }
 }
-@Tool({ name: "delete-order-tool", description: "Deletes order", input: OrderIdDto, output: OrderIdDto })
+@Tool({ name: "delete-order-tool", description: "Deletes order", effect: "at-least-once", reason: "the service takes the call's idempotency key, so a repeat is one effect", input: OrderIdDto, output: OrderIdDto })
 export class DeleteOrderTool {
   execute(input: OrderIdDto): Promise<OrderIdDto> { return Promise.resolve(input); }
 }
@@ -300,7 +333,7 @@ Between scripted unit tests and live evaluation sits **VCR recording**: `testWit
 
 Each recorded cassette (version 2) embeds the component's **`promptHash`** and **`schemaHash`**. If an engineer or coding agent edits an `@Agent`'s prompt or changes a `@Dto` / `@Tool` schema:
 
-1. **`npx agboss check --cassettes` (in Loop 0) and `VcrMode.Replay` (in Loop 1)** fail immediately with `StaleCassetteError` (**`[vcr.stale-cassette]`**, reporting `CassetteChange.Prompt`, `Schema`, or `Removed`) instead of silently passing against an outdated prompt snapshot.
+1. **`agboss gate check <trigger>` (with `cassettes: {}` in `gates.yaml`, or `--cassettes`) and `VcrMode.Replay` (in Loop 1)** fail immediately with `StaleCassetteError` (**`[vcr.stale-cassette]`**, reporting `CassetteChange.Prompt`, `Schema`, or `Removed`) instead of silently passing against an outdated prompt snapshot.
 2. **Surgical re-recording (`record-stale`):** Run `AGBOSS_VCR_MODE=record-stale npm test` to replay all unchanged steps from the cassette while re-recording **only** the components whose `promptHash` or `schemaHash` changed, then trigger [Loop 2 (`agboss eval run`)](/guides/evaluation-and-profiles/) to verify the updated behavior.
 
 ---
