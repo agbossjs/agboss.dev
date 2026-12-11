@@ -135,6 +135,7 @@ export class FunnelExecBudget implements BudgetHandler { maxSpend(): Usd { retur
 @Application({
   name: "refund-verification-application",
   version: "1.0.0",
+  defaults: { models: { maxTokens: 4096 } },
   workflows: [RefundVerificationWorkflow],
   modelProvider: OpenRouterModelProvider,
   providers: [OpenRouterModelProvider, DecisionsModelProvider],
@@ -145,6 +146,7 @@ export class RefundVerificationApplication {}
 
 ```ts title="src/funnel/refund-judges.ts" file=src/funnel/refund-judges.ts
 import { Decision, Judge, JudgeDecisionModel, JudgeVerdict, type JudgeHandler, type JudgeInput } from "@agboss/core";
+import { seconds } from "@agboss/core/units";
 import { DecisionsModelProvider } from "./refund-providers.js";
 import { RefundReplyDto } from "./refund.dto.js";
 
@@ -153,6 +155,7 @@ import { RefundReplyDto } from "./refund.dto.js";
   name: "citation-format-judge",
   description: "Verifies deterministically that confirmation contains an [ORD-...] citation",
   output: RefundReplyDto,
+  timeout: seconds(5), // code a judge runs is bounded: its own timeout, else defaults.actions.timeout
 })
 export class CitationFormatJudge implements JudgeHandler<RefundReplyDto> {
   judge(input: JudgeInput<RefundReplyDto>): JudgeVerdict {
@@ -167,6 +170,7 @@ export class CitationFormatJudge implements JudgeHandler<RefundReplyDto> {
   name: "refund-policy-grounded-judge",
   description: "Evaluates whether the refund explanation matches tool evidence",
   maxModelCalls: 2, // the model calls one judge() may make
+  timeout: seconds(30),
   model: "typesafe/jev-1.13",
   modelProvider: DecisionsModelProvider,
   output: RefundReplyDto,
@@ -245,7 +249,7 @@ Every failure in a multi-agent system originates in one of **4 distinct architec
 | # | Object of Verification | What Can Go Wrong | Primary AGBoss Primitives |
 | :--- | :--- | :--- | :--- |
 | **1** | **Topology & Mesh Contracts (`Graph & Mesh Contracts`)** | Missing upstream inputs on a branch, reading a stale draft in a review loop, forgetting a saga compensator, or breaking a schema consumed by a remote server | [`agboss check`](/cli/), `$ agboss check --against`, `.agboss/types.d.ts`, [`Path Scope`](/concepts/path-scope/), [`compensateWith` / `committedBy`](/guides/error-handling-and-rollback/) |
-| **2** | **Harness Code (`Harness Code`)** | Bugs in deterministic TypeScript surrounding the model: [`@Action`](/reference/action/), `DecidedBy.Code` [`@Router`](/reference/router/) & code [`@Arbiter`](/reference/arbiter/), [`@Tool`](/reference/tool/), [`@ToolInterceptor`](/reference/tool-interceptor/), code guardrails, [`@PiiPolicy`](/reference/pii-policy/) masking, rate-limit queues, retries, and LIFO rollbacks | [`testUnit` runners](/guides/testing-agents/#the-unit-runners-in-agbosstesting), `testWith(App)`, `mockModel`, `TestConcurrency.inOrder`, `VirtualClock`, `instances: 2` |
+| **2** | **Harness Code (`Harness Code`)** | Bugs in deterministic TypeScript surrounding the model: [`@Action`](/reference/action/), `DecidedBy.Code` [`@Router`](/reference/router/) & code [`@Arbiter`](/reference/arbiter/), [`@Tool`](/reference/tool/), [`@ToolInterceptor`](/reference/tool-interceptor/), code guardrails, [`@PiiPolicy`](/reference/pii-policy/) masking, rate-limit queues, retries, and LIFO rollbacks | [`testUnit` runners](/guides/testing-agents/#the-unit-runners-in-agbosscoretesting), `testWith(App)`, `mockModel`, `TestConcurrency.inOrder`, `VirtualClock`, `instances: 2` |
 | **3** | **Model & Tool Trajectory (`Model & Trajectory`)** | The model misunderstands the prompt, skips `requiredTools`, calls `forbiddenTools`, passes another tenant's ID in tool arguments, or hallucinates an ungrounded answer | `toHaveCalledTools`, `toHaveToolCallMatching`, `toolInvariant`, [`@Judge`](/reference/judge/), [`@EvalSuite`](/guides/evaluation-and-profiles/) (`pass@k` & `pass^k`) |
 | **4** | **Memory & Compaction (`Memory & Compaction`)** | A critical safety constraint disappears after [`@Memory`](/reference/memory/) summarisation, or the agent relies on an outdated fact from an old turn when a `@Tool` or [`@Rag`](/reference/rag/) returns updated rules | `testUnit()`, multi-turn `pastTurn()` + `turn()` in `@EvalSuite`, outdating of stale values |
 
@@ -289,7 +293,7 @@ flowchart TD
 
 - **When:** On every commit. **A live LLM is never called in Loop 1.**
 - **What runs inside Loop 1:**
-  - **[isolated unit runners](/guides/testing-agents/#the-unit-runners-in-agbosstesting):** `testUnit(Component)` validates one `@Tool`, `@Action`, `@Router`, `@Arbiter`, `@Rag`, `@Judge`, guardrail, `@ChannelInterpreter`, `@PiiPolicy`, `@Memory` or `@ToolInterceptor` in `1ms`.
+  - **[isolated unit runners](/guides/testing-agents/#the-unit-runners-in-agbosscoretesting):** `testUnit(Component)` validates one `@Tool`, `@Action`, `@Router`, `@Arbiter`, `@Rag`, `@Judge`, guardrail, `@ChannelInterpreter`, `@PiiPolicy`, `@Memory` or `@ToolInterceptor` in `1ms`.
   - **Full-graph `testWith(Application)` tests:** Execute complete workflows against scripted `mockModel` replies and recorded VCR cassettes (`VcrMode.Replay`).
   - **Resilience & chaos injection:** Deterministically inject `failWith(ModelFailure.RateLimit)`, `ModelFailure.Timeout`, `ModelFailure.InvalidOutput`, and `ModelFailure.InvalidToolArguments`, control parallel race arrival order via `TestConcurrency.inOrder()`, and verify multi-pod 30-second lease failover (`testWith(App, { instances: 2 })`) on a `VirtualClock`.
 - **The Freshness Lock to Loop 2 (`[vcr.stale-cassette]`):**

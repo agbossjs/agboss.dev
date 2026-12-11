@@ -25,6 +25,7 @@ import {
   ClaimRefundAgent,
   OrderPolicyService,
   RefundAgent,
+  RtDecisionsModelProvider,
   TechnicalSupportAgent,
 } from "../support.components.js";
 import { OrderClaimDto } from "../dto/order.dto.js";
@@ -35,6 +36,7 @@ import { OrderClaimDto } from "../dto/order.dto.js";
   description: "Routes incoming customer messages to the matching specialist",
   decidedBy: DecidedBy.Model,
   model: "typesafe/jev-1.13",
+  modelProvider: RtDecisionsModelProvider, // a decision model is served by a DecisionsDriver provider
   input: {
     message: WorkflowStartTextDto,
   },
@@ -185,10 +187,29 @@ import {
   type ActionHandler,
   type InputOf,
   inline,
+  secret,
 } from "@agboss/core";
 import { WorkflowFinishTextDto, WorkflowStartTextDto } from "@agboss/core/dto";
+import { DecisionsDriver, ModelCost, ModelProvider, OpenRouterDriver } from "@agboss/core/models";
 import { OrderClaimDto } from "./dto/order.dto.js";
-import { seconds } from "@agboss/core/units";
+import { minutes, seconds } from "@agboss/core/units";
+
+@ModelProvider({
+  name: "rt-model-provider",
+  driver: OpenRouterDriver({ apiKey: secret("OPENROUTER_API_KEY") }),
+  timeout: minutes(2),
+  maxStreamDuration: minutes(5),
+  cost: ModelCost.fromResponse(),
+})
+export class RtModelProvider {}
+
+@ModelProvider({
+  name: "rt-decisions-model-provider",
+  driver: DecisionsDriver({ baseUrl: "https://openrouter.ai/api/v1", apiKey: secret("OPENROUTER_API_KEY") }),
+  timeout: seconds(30),
+  cost: ModelCost.fromResponse(),
+})
+export class RtDecisionsModelProvider {}
 
 @Injectable()
 export class OrderPolicyService {
@@ -246,6 +267,7 @@ export class CombineClaimRepliesAction implements ActionHandler<CombineClaimRepl
 import { Application, Budget, BudgetPeriod, BudgetScope, type BudgetHandler } from "@agboss/core";
 import { usd, type Usd } from "@agboss/core/units";
 import { SupportRoutingWorkflow } from "./workflows/support-routing.workflow.js";
+import { RtDecisionsModelProvider, RtModelProvider } from "./support.components.js";
 
 @Budget({ name: "rt-app-budget", scope: BudgetScope.Application, period: BudgetPeriod.Day })
 export class RtAppBudget implements BudgetHandler { maxSpend(): Usd { return usd(20); } }
@@ -257,7 +279,10 @@ export class RtExecBudget implements BudgetHandler { maxSpend(): Usd { return us
 @Application({
   name: "support-routing-application",
   version: "1.0.0",
+  defaults: { models: { maxTokens: 4096 } },
   workflows: [SupportRoutingWorkflow],
+  modelProvider: RtModelProvider,
+  providers: [RtModelProvider, RtDecisionsModelProvider],
   budgets: [RtAppBudget, RtTenantBudget, RtExecBudget],
 })
 export class SupportRoutingApplication {}

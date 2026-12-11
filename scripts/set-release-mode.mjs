@@ -47,7 +47,7 @@ const TRANSFORMS = [
     preRelease:
       "> **Pre-Release Status (`v0.1.2-rc`):** The current repository source in [`agbossjs/agboss`](https://github.com/agbossjs/agboss) targets **`0.1.2` (`v0.1.2-rc` pre-release)**. On the public npm registry (`registry.npmjs.org`), `@agboss/core@0.0.1` and `@agboss/cli@0.0.1` are currently initial placeholder packages while `0.1.2` completes pre-release verification. Until `0.1.2` is published to npm, run the examples via [`agbossjs/agboss-examples`](https://github.com/agbossjs/agboss-examples) (`node ./scripts/pack-framework.mjs && node ./scripts/install-packed.mjs`) or pack local tarballs from [`agbossjs/agboss`](https://github.com/agbossjs/agboss) (`npm run build && npm pack --workspaces`).",
     published:
-      "> **Current Release (`v0.1.2`):** `@agboss/core@0.1.2` and `@agboss/cli@0.1.2` are published on the public npm registry (`registry.npmjs.org`), together with `@agboss/langfuse`, `@agboss/postgres`, `@agboss/mongodb` and `@agboss/redis` at the same version. Scaffold a new project with `npx --yes --package=@agboss/cli agboss create my-app` or explore the 7 verified architecture examples in [`agbossjs/agboss-examples`](https://github.com/agbossjs/agboss-examples).",
+      "> **Current Release (`v0.1.2`):** `@agboss/core@0.1.2` and `@agboss/cli@0.1.2` are published on the public npm registry (`registry.npmjs.org`), together with `@agboss/langfuse`, `@agboss/postgres`, `@agboss/mongodb` and `@agboss/redis` at the same version. Scaffold a new project with `npx --yes --package=@agboss/cli agboss create my-app` or explore the 17 verified examples in [`agbossjs/agboss-examples`](https://github.com/agbossjs/agboss-examples).",
   },
   {
     file: "src/content/docs/getting-started/quick-start.md",
@@ -63,20 +63,20 @@ const TRANSFORMS = [
       "",
       "> **Release status notice:** The current repository source targets **`0.1.2` (`v0.1.2-rc` pre-release)**. On the public npm registry (`registry.npmjs.org`), `@agboss/core@0.0.1` and `@agboss/cli@0.0.1` are currently initial placeholder packages while `0.1.2` completes pre-release verification. Until `0.1.2` is published to npm, build and pack tarballs from [`github.com/agbossjs/agboss`](https://github.com/agbossjs/agboss) (`make check && npm pack --workspaces`).",
       "",
-      "AGBoss is organized as six Apache 2.0 packages — `@agboss/core` (the core runtime, decorators, **HarnessDSL (`HDSL`)** flow syntax, SQLite stores, testing harness, and bundled coding-agent skills), `@agboss/cli` (the `agboss` / `agb` CLI), `@agboss/langfuse` (Langfuse tracing) and the stores `@agboss/postgres`, `@agboss/mongodb` and `@agboss/redis`. Key capabilities in `v0.1.2-rc` include:",
+      "AGBoss is organized as six Apache 2.0 packages — `@agboss/core` (the core runtime, decorators, **HarnessDSL (`HDSL`)** flow syntax, SQLite stores, testing harness, and bundled coding-agent skills), `@agboss/cli` (the `agboss` CLI), `@agboss/langfuse` (Langfuse tracing) and the stores `@agboss/postgres`, `@agboss/mongodb` and `@agboss/redis`. Key capabilities in `v0.1.2-rc` include:",
     ].join("\n"),
     published: [
       "## What is in AGBoss `v0.1.2` (Latest Release)",
       "",
       "> **Release status:** all six packages — `@agboss/core`, `@agboss/cli`, `@agboss/langfuse`, `@agboss/postgres`, `@agboss/mongodb` and `@agboss/redis` — are published at `0.1.2` on the public npm registry (`registry.npmjs.org`) under the `latest` dist-tag.",
       "",
-      "AGBoss is organized as six Apache 2.0 packages — `@agboss/core` (the core runtime, decorators, **HarnessDSL (`HDSL`)** flow syntax, SQLite stores, testing harness, and bundled coding-agent skills), `@agboss/cli` (the `agboss` / `agb` CLI), `@agboss/langfuse` (Langfuse tracing) and the stores `@agboss/postgres`, `@agboss/mongodb` and `@agboss/redis`. Key capabilities in `v0.1.2` include:",
+      "AGBoss is organized as six Apache 2.0 packages — `@agboss/core` (the core runtime, decorators, **HarnessDSL (`HDSL`)** flow syntax, SQLite stores, testing harness, and bundled coding-agent skills), `@agboss/cli` (the `agboss` CLI), `@agboss/langfuse` (Langfuse tracing) and the stores `@agboss/postgres`, `@agboss/mongodb` and `@agboss/redis`. Key capabilities in `v0.1.2` include:",
     ].join("\n"),
   },
   {
     file: "src/content/docs/changelog.md",
     preRelease: [
-      "- **`0.1.2-rc` (Current Pre-Release in Source):** The 0.1.2 framework and CLI implementation on `main` in [`agbossjs/agboss`](https://github.com/agbossjs/agboss), verified against the 7-project executable proof suite in [`agbossjs/agboss-examples`](https://github.com/agbossjs/agboss-examples).",
+      "- **`0.1.2-rc` (Current Pre-Release in Source):** The 0.1.2 framework and CLI implementation on `main` in [`agbossjs/agboss`](https://github.com/agbossjs/agboss), verified against the 17-project executable proof suite in [`agbossjs/agboss-examples`](https://github.com/agbossjs/agboss-examples).",
       "- **`0.0.1` (Published npm Placeholder):** Initial package-name reservation currently published on `registry.npmjs.org`. Do not depend on `0.0.1` for application development; use packed `0.1.2` tarballs from source until `0.1.2` is published; `0.1.0` is an older API.",
     ].join("\n"),
     published: [

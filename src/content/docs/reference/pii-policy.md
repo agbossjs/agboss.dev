@@ -115,6 +115,7 @@ export class PiiExecBudget implements BudgetHandler { maxSpend(): Usd { return u
 @Application({
   name: "support-application",
   version: "1.0.0",
+  defaults: { models: { maxTokens: 4096 } },
   workflows: [SupportWorkflow],
   modelProvider: SupportModelProvider,
   providers: [SupportModelProvider],

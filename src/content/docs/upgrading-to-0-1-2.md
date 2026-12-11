@@ -29,7 +29,7 @@ Like `0.1.1`, `0.1.2` is a **clean slate**: there is no compatibility layer, no 
 | `@Tool({ readOnly: true })` | `effect: "read-only"` |
 | a tool or action with no statement | `effect: "read-only"`, `effect: "idempotent"` or `effect: "at-least-once", reason: "..."` (`[effect.undeclared]`) |
 | an `@Action` with no timeout | `timeout: seconds(30)` on the action, or `defaults: { actions: { timeout } }` on the `@Workflow` or `@Application` (`[limits.timeout-required]`); the same for a code `@Router`, `@Arbiter`, `@Judge` and guardrail |
-| `Reasoning.modelDecides()`, an effort alone, `thinking: "default"` | `Reasoning.off()` or `Reasoning.on({ budget: { tokens }, effort? })` (`[limits.reasoning-unbounded]`) |
+| `Reasoning.modelDecides()`, `Reasoning.on({})`, `thinking: "default"` and the effort strings of a profile's `thinking` | `Reasoning.off()`, `Reasoning.on({ budget: { tokens }, effort? })`, or `Reasoning.on({ effort })` for a model whose `maxTokens` bounds completion and thinking together (OpenAI `o3` / `gpt-5`, Gemini 3, OpenRouter); a profile's `thinking` is `"none"`, `{ budgetTokens }` or a `Reasoning` value (`[limits.reasoning-unbounded]`) |
 | `TokenLimit.ModelMax`, `DEFAULT_MAX_TOKENS`, an unset `maxTokens` | a whole `maxTokens` from the cascade: the component, `defaults.models.maxTokens` on the `@Workflow` or the `@Application` (`[limits.max-tokens-required]`) |
 | a chat `@ModelProvider` with no stream bound | `maxStreamDuration: minutes(5)` (a `DecisionsDriver` provider takes none) |
 | a code judge, arbiter or tool that asks its own model | `maxModelCalls` (`[limits.max-model-calls-required]`) |

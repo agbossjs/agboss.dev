@@ -285,6 +285,7 @@ export class RqExecBudget implements BudgetHandler { maxSpend(): Usd { return us
 @Application({
   name: "risk-quorum-application",
   version: "1.0.0",
+  defaults: { models: { maxTokens: 4096 } },
   workflows: [RiskQuorumWorkflow],
   modelProvider: RiskModelProvider,
   providers: [RiskModelProvider, DecisionsModelProvider],

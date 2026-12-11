@@ -193,6 +193,7 @@ export class RefExecBudget implements BudgetHandler { maxSpend(): Usd { return u
 @Application({
   name: "refund-support-application",
   version: "1.0.0",
+  defaults: { models: { maxTokens: 4096 } },
   workflows: [RefundSupportWorkflow],
   modelProvider: RefundModelProvider,
   providers: [RefundModelProvider],
@@ -245,7 +246,7 @@ test("pauses the tool call under RefundToolApproval until a manager answers", as
 | `maxVisits` | `@ExternalTask` | `number` | No | The step's limit when it is asked again on a cycle. |
 | `deps` | Both | `readonly Token[]` | No | Constructor dependencies for the optional hooks. |
 
-Optional hooks on the class: `assign(ctx)` picks the assignees of a new pause, `resolveTimeout(ctx)` its deadline, `permitAnswer(ctx)` whether an answer is taken (a refusal is `PauseError.PermissionDenied`; enforced by `app.resume` after the answer is read and validated and before it is recorded), `permitTimeoutChange(ctx)` and `permitReassign(ctx)` for `extendPause` and `reassignPause`, and `onExpired(ctx)` for what an expiry means: `PauseExpiration.fail()` (the step fails with `StepError.PauseExpired`, the default), `PauseExpiration.decide(answer)` (the step goes on with that answer, recorded as answered by the framework) or `PauseExpiration.reassign({ target?, channel?, assignees?, timeout?, reason? })` (the escalation: "the manager did not answer, ask the director"). These async hooks (and a `@ChannelSelector`'s `selectChannel`) are code the workflow runs, so they run against `defaults.actions.timeout` of the workflow or application (`[limits.timeout-required]` when there is none); past it the step fails as `StepError.CodeTimeout`, not `ActionOutcomeUnknown`. A hook injects nothing that writes (`[effect.read-only-kind]`).
+Optional hooks on the class: `assign(ctx)` picks the assignees of a new pause, `resolveTimeout(ctx)` its deadline, `permitAnswer(ctx)` whether an answer is taken (a refusal is `PauseError.PermissionDenied`; enforced by `app.resume` after the answer is read and validated and before it is recorded), `permitTimeoutChange(ctx)` and `permitReassign(ctx)` for `setPauseTimeout` and `reassignPause`, and `onExpired(ctx)` for what an expiry means: `PauseExpiration.fail()` (the step fails with `StepError.PauseExpired`, the default), `PauseExpiration.decide(answer)` (the step goes on with that answer, recorded as answered by the framework) or `PauseExpiration.reassign({ target?, channel?, assignees?, timeout?, reason? })` (the escalation: "the manager did not answer, ask the director"). These async hooks (and a `@ChannelSelector`'s `selectChannel`) are code the workflow runs, so they run against `defaults.actions.timeout` of the workflow or application (`[limits.timeout-required]` when there is none); past it the step fails as `StepError.CodeTimeout`, not `ActionOutcomeUnknown`. A hook injects nothing that writes (`[effect.read-only-kind]`).
 
 ## How a pause lives
 
@@ -264,7 +265,7 @@ Optional hooks on the class: `assign(ctx)` picks the assignees of a new pause, `
 | `@ChannelSelector({ target })` | `"@agboss/core"` | Picks one of several channels of a target when a pause is made (`selectChannel(ctx)`, listed in `@Application({ channelSelectors })`; `[channel.ambiguous-for-target]` without it). |
 | `@ChannelListener` | `"@agboss/core"` | An application-wide class told of every pause (`onPauseOpened`, `onPauseClosed`, `onPauseExpiring`, …), listed in `@Application({ channelListeners })`. |
 | [`@ChannelInterpreter`](/reference/channel-interpreter/) | `"@agboss/core"` | Reads a free-text reply into the target's typed answer. |
-| `app.resume`, `app.extendPause`, `app.reassignPause`, `app.listPauses` | `"@agboss/core"` | Answer a pause, move its deadline, move it to another addressee, list the pauses of a target. |
+| `app.resume`, `app.setPauseTimeout`, `app.reassignPause`, `app.listPauses` | `"@agboss/core"` | Answer a pause, move its deadline, move it to another addressee, list the pauses of a target. |
 | `AutoApproveChannel.for(Target)` & `AutoRejectChannel.for(Target)` | `"@agboss/core/testing"` | Replace a target's channel in `testWith(App, { services: [...] })`. |
 | `ToolCallApprovalAskDto` & `ToolCallApprovalDecisionDto` | `"@agboss/core/dto"` | Standard DTOs of a `@ToolApproval`. |
 

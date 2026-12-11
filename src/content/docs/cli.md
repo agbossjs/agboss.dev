@@ -3,11 +3,11 @@ title: CLI Reference
 description: Complete reference for the agboss CLI (@agboss/cli) — project scaffolding, component generators, the language check, the project gate, interactive chat, and evaluation.
 ---
 
-The [`@agboss/cli`](https://www.npmjs.com/package/@agboss/cli) package (paired with the [`@agboss/core`](https://www.npmjs.com/package/@agboss/core) runtime) provides the `agboss` command-line interface (short alias `agb`) for scaffolding projects (`agboss create`), generating and wiring components (`agboss generate`), generating `.agboss/types.d.ts` and checking the language (`agboss check`), the project gate (`agboss gate`), inspecting workflows (`agboss describe`), running interactive or one-shot turns (`agboss chat`, `agboss run`), and evaluating the application with signed baselines (`agboss eval`).
+The [`@agboss/cli`](https://www.npmjs.com/package/@agboss/cli) package (paired with the [`@agboss/core`](https://www.npmjs.com/package/@agboss/core) runtime) provides the `agboss` command-line interface for scaffolding projects (`agboss create`), generating and wiring components (`agboss generate`), generating `.agboss/types.d.ts` and checking the language (`agboss check`), the project gate (`agboss gate`), inspecting workflows (`agboss describe`), running interactive or one-shot turns (`agboss chat`, `agboss run`), and evaluating the application with signed baselines (`agboss eval`).
 
 ## How to scaffold projects and generate components
 
-Create a new project interactively or via flags in CI with `npm exec --yes --package=@agboss/cli@0.1.2 -- agboss create` (short alias `agb c`):
+Create a new project interactively or via flags in CI with `npm exec --yes --package=@agboss/cli@0.1.2 -- agboss create` (short alias `agboss c`):
 
 ```bash
 npm exec --yes --package=@agboss/cli@0.1.2 -- agboss create my-app
@@ -16,7 +16,7 @@ npm install
 npm exec --yes --package=@agboss/cli@0.1.2 -- agboss c support-desk --yes --agents "triage:Sorts requests,answerer:Answers questions" --tools "answerer:search_orders" --mcp filesystem:/path/to/docs --rag notes --skip-install
 ```
 
-Generate components into an existing workflow module with `agboss generate` (alias `agboss g`) using their full names (including kind suffix) or single-letter/short kind aliases (`a` = `agent`, `r` = `router`, `t` = `tool`, `ar` = `arbiter`, `m` = `mcp`, `oa` = `openapi`, `w` = `workflow`, `ec` = `eval-case`; also `action`, `service`, `channel`, `guardrail`, `pii-policy`, `judge` and `eval-suite`, and `agboss g test --missing` for draft tests). The CLI enforces a strict **`1 class = 1 file`** layout, placing each `@Workflow` in `src/workflows/<workflow-name>/` alongside its `@WorkflowStart` and `@WorkflowFinish` files, prompt-capable components (`@Agent`, `@Router`, `@Judge`, `@Arbiter`, `@Compaction`, `@InputGuardrail` / `@OutputGuardrail`, `@ReplyInterpreter`) in their own component subdirectory (`src/<kind-plural>/<name>/<name>.<kind>.ts` + `<name>.prompt.md`), and all DTOs flat in `src/dto/<name>.dto.ts`:
+Generate components into an existing workflow module with `agboss generate` (alias `agboss g`) using their full names (including kind suffix) or single-letter/short kind aliases (`a` = `agent`, `r` = `router`, `t` = `tool`, `ar` = `arbiter`, `m` = `mcp`, `oa` = `openapi`, `w` = `workflow`, `ws` = `workflow-start`, `wf` = `workflow-finish`, `ec` = `eval-case`; also `rag`, `action`, `service`, `channel`, `guardrail`, `pii-policy`, `judge` and `eval-suite`, and `agboss g test --missing` for draft tests). The CLI enforces a strict **`1 class = 1 file`** layout, placing each `@Workflow` in `src/workflows/<workflow-name>/` alongside its `@WorkflowStart` and `@WorkflowFinish` files, prompt-capable components (`@Agent`, `@Router`, `@Judge`, `@Arbiter`, `@Memory`, `@InputGuardrail` / `@OutputGuardrail`) in their own component subdirectory (`src/<kind-plural>/<name>/<name>.<kind>.ts` + `<name>.prompt.md`), and all DTOs flat in `src/dto/<name>.dto.ts`:
 
 ```bash
 agboss g a billing-agent --workflow support-desk-workflow --description "Handles invoices"
@@ -107,7 +107,7 @@ src/
 | Command | What It Does |
 | :--- | :--- |
 | `agboss create <name>` (`agboss c`) | Scaffolds a new AGBoss project with `@agboss/core` (`dependencies`), `@agboss/cli` (`devDependencies`), `@Application`, workflow, a `defineEnv` settings file and a test profile, `eslint.config.js` (`@agboss/core/eslint`), `.agboss/types.d.ts`, `AGENTS.md`, `CLAUDE.md`, the AI coding skills, and Vitest tests |
-| `agboss generate <kind> <name>` (`agboss g`) | Generates and wires an `agent`, `router`, `tool`, `arbiter`, `mcp`, `rag`, `workflow`, `openapi` client, or `eval-case` (`--from-execution <executionId>`) |
+| `agboss generate <kind> <name>` (`agboss g`) | Generates and wires a `workflow`, `workflow-start`, `workflow-finish`, `agent`, `router`, `arbiter`, `tool`, `action`, `service`, `channel`, `guardrail`, `pii-policy`, `judge`, `eval-suite`, `mcp`, `rag`, `openapi` client, or `eval-case` (`--from-execution <executionId>`); `agboss generate test (<src-file>… \| --missing)` writes draft tests |
 | `agboss check [--application <path>] [--profile <list>]` | **The language** (a pure function of the source: no git, no network, no `process.env`): writes `.agboss/types.d.ts` and validates all flow, assembly, settings, profile, eval-suite and prompt rules without calling models. Exit `3` on an error |
 | `agboss check --against <path>` (repeatable) | The compatibility layer: the declared contracts against `agboss describe --json` snapshots of other builds or neighbouring services (`[federation.*]`, exit `6`) |
 | `agboss check --sync-only` | Writes the project skills and the types and checks nothing (what `postinstall` runs) |
@@ -117,7 +117,7 @@ src/
 | `agboss explain <code>` | What an assembly rule, check code or error code means, and how to fix it |
 | `agboss dev` / `agboss studio` | Watches `src/` to regenerate `.agboss/types.d.ts` on save (`dev`), or launches LangGraph Studio for every workflow and child subgraph (`studio`) |
 | `agboss describe [--application <path>]` | Prints paths, node inputs by producer, `historyOf` limits, model → provider resolution, budgets, and step limits |
-| `agboss describe --json` | Exports the full declarative revision snapshot (`configHash`, `executionLimits`, `@Action` `compensateWith` / `committedBy` links, per-agent `promptHash`, per-DTO `schemaHash`, and `application.contracts.imports` / `exports`) |
+| `agboss describe --json` | Exports the full declarative revision snapshot (`snapshotHash`; per workflow `configHash`, `limits`, `effects`, `resumeContracts`, `@Action` `compensateWith` / `committedBy` links, per-agent `promptHash`, per-DTO `schemaHash`; and `application.contracts.imports` / `exports`) |
 | `agboss chat` / `agboss run` | Starts an interactive terminal chat (`--thread`, `--profile`) or executes a single task on the `@Application` and prints the output and spend summary |
 | `agboss eval run [--suite <name> \| --all \| --affected [<base-ref>]]` | Runs an `@EvalSuite`: `--tier <core\|full>`, `--runs <k>` (`pass@k` and `pass^k`), `--mode <fast-gate\|stability>`, `--baseline <run.json>` / `--no-baseline` (a suite is gated against its signed baseline; exit `5` on a regression), `--save-baseline`, `--report <run.json>`, `--html <report.html>`, `--chaos <rate> --chaos-seed <n>`, `--metamorphic`, `--replay-unchanged`, `--max-spend <usd>` and `--max-tokens <n>` (exit `8`) |
 | `agboss eval plan` / `status` / `coverage` | At $0: what `eval run` would do and cost, where the project's evaluation stands, and which workflow nodes an approved case ran and checked |
@@ -132,7 +132,9 @@ src/
 | `agboss migrate imports` | Rewrites imports from deprecated sub-entries to current AGBoss entries |
 | `agboss erase` / `agboss holds` / `agboss snapshots` | Erases a tenant's, owner's or thread's data behind the cancel fence, lists and lifts framework holds, exports resume snapshots and activates a build for rollback |
 | `agboss migrate db [--allow-live-leases]` | Brings the application's `@DatabaseStorage` database to the build's schema (the driver's `migrate`); it refuses while execution leases are live, so stop the old version first |
-| `agboss help [<command>] [--json]` | Lists the commands, or describes one command's options; every command takes `--json` (one envelope on stdout) and `--debug` |
+| `agboss skills sync` / `agboss skills status` | Makes `.agents/skills/<name>/` equal to every skill of the installed `@agboss/core` (keeping a newer compatible revision), or shows the CLI, core and skills versions and what a sync would do (writes nothing) |
+| `agboss --version` (`-v`) | The versions of the CLI, `@agboss/core` and the skills on disk (`--json`: `{ cliVersion, coreVersion, skills }`) |
+| `agboss help [<command> [<subcommand>]] [--json]` | Lists the commands by group, `agboss help <domain>` (`eval`, `gate`, …) the verbs of one, or describes one command; every command takes `--json` (one envelope on stdout), `--quiet` and `--debug` |
 
 ## Key static analyzer diagnostics (`agboss check`)
 
@@ -144,20 +146,20 @@ src/
 | `[input.missing-on-path]` & `[input.outdated-on-path]` | A downstream node reads a DTO that is not produced on every incoming branch or was invalidated by a review loop (`OutdatedReason.Replaced` / `BuiltFromReplaced`) without being re-produced. |
 | `[flow.uncompensated-action]` & `[graph.limit-handler-uses-model]` | A side-effecting `@Action` lacks `compensateWith` / `committedBy`, or a resource-limit `.onError()` handler routes to an LLM node instead of a deterministic `@Action` / `@WorkflowFinish`. |
 | `[prompt.input-in-instructions]` | Runtime `input` fields are interpolated into `prompt` / `promptUrls` (which would break LLM KV prefix caching). |
-| `[compaction.missing-handler]` & `[compaction.invalid-setting]` | A `CompactionStrategy.Custom` class omits `compact(input)`, or sets model-only options (`model`, `prompt`, `summaryQueueLength`, `summaryMaxTokens`). |
+| `[memory.conflicting-compaction]` & `[memory.invalid-setting]` | A `@Memory` sets `compaction` in its decorator and also defines `compact(input)`, or has an invalid `ttl`, `turnsBetweenCompactions`, `summaryQueueLength` or `summaryMaxTokens` (or a summary on a decision model). |
 | `[guardrail.missing-handler]` & `[tool-interceptor.missing-handler]` | A code guardrail omits `check(text)`, or a `@ToolInterceptor` implements neither `BeforeToolCall` nor `AfterToolCall`. |
 | `[model-provider.both-modes]` | A `@ModelProvider` mixes HTTP `baseUrl` / `apiKey` options with a custom `ModelProviderHandler.complete(request)` implementation. |
 | `[vcr.stale-cassette]` (`agboss gate check`) & `[judge.same-model-family]` | A VCR cassette's recorded `promptHash` / `schemaHash` no longer matches current code, or a model `@Judge` uses the same model family as the judged `@Agent`. |
-| `[flow.conflicting-placement]` & `[application.in-memory-child-queue]` | Two paths to the same child workflow specify different `ChildPlacement` modes, or `ChildPlacement.AnyWorker` is used without a shared `ChildExecutionQueueRepository` in `@Application({ providers })`. |
+| `[application.in-memory-child-queue]` & `[application.isolated-worker-invalid]` | A child launched with `ChildPlacement.AnyWorker` on the built-in in-memory child queue (a warning), or a `ChildPlacement.IsolatedWorker` child without `@Application({ isolatedWorker })`, with an `entry` that is no file URL or absolute path, or on the in-memory queue no other process reaches. |
 | `[federation.incompatible-schema]` & `[federation.missing-target]` | Cross-service `@A2AAgent` / `@McpServer` DTO schemas drifted from the producer's `@A2AEndpoint` / `@McpEndpoint` `schemaHash` in `agboss describe --json`. |
 
 ## Exporting a declarative revision snapshot with `agboss describe --json`
 
-Running `agboss describe --json --application <path>` dumps the complete machine-readable anatomy (`{ application, workflows[], schemas }`) of an application revision without booting model providers:
+Running `agboss describe --json --application <path>` dumps the complete machine-readable anatomy (`{ snapshotFormatVersion, snapshotHash, application, workflows[] }`, each workflow with its own `schemas`) of an application revision without booting model providers:
 
 - **Application & graph topology (`configHash`):** Deterministic hash of the workflow graph, `starts`, `finishes`, `edges`, `onError` handlers, `maxConcurrentSteps`, `compensationTimeout`, and versioned child workflow registrations (`[ChildWorkflowV1, ChildWorkflowV2]`) so sleeping pauses can be verified and resumed across rolling releases.
 - **Component & saga metadata (`promptHash`, `schemaHash`, `compensateWith`, `committedBy`):** Full configuration of every `@Agent`, `@Router`, `@Arbiter`, `@Action`, and `@Tool` in `workflows[].nodes[]`, including individual SHA-256 `promptHash` and `schemaHash` fingerprints and saga compensation edges.
-- **DTO schema registry & trace join keys:** Every DTO class, field decorator (`@Text`, `@Integer`, `@Float`, `@Enum`, `@List`), constraint, and `schemaHash` in `schemas` joins directly against runtime `ExecutionRecord` (`WorkflowRecord.configHash`), `ComponentRecord` (`{ name, kind, promptHash, schemaHash }`), and `StepRecord` (`{ toolLoopIteration, validationAttempts, branch: { verdict, status } }`) spans in Langfuse / OpenTelemetry to measure real branch, tool, and DTO field coverage.
+- **DTO schema registry & trace join keys:** Every DTO class, field decorator (`@Text`, `@Integer`, `@Float`, `@Enum`, `@List`), constraint, and `schemaHash` in `workflows[].schemas` joins directly against runtime `ExecutionRecord` (`WorkflowRecord.configHash`), `ComponentRecord` (`{ name, kind, promptHash, schemaHash }`), and `StepRecord` (`{ toolLoopIteration, validationAttempts, branch: { verdict, status } }`) spans in Langfuse / OpenTelemetry to measure real branch, tool, and DTO field coverage.
 
 ## AI coding-agent skills and machine-readable docs
 

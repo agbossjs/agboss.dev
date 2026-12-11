@@ -148,6 +148,7 @@ export class JsExecBudget implements BudgetHandler { maxSpend(): Usd { return us
 @Application({
   name: "job-scout-application",
   version: "1.0.0",
+  defaults: { models: { maxTokens: 4096 } },
   workflows: [JobScoutWorkflow],
   modelProvider: JobScoutModelProvider,
   providers: [JobScoutModelProvider, JobIndexService],

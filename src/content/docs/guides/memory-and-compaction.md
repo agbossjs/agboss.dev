@@ -12,6 +12,9 @@ Only **finished** executions enter thread memory (each formatted as `start <star
 What a thread remembers is declared as a dedicated [`@Memory`](/reference/memory/) class — a window (`uncompactedTurns`), a `ttl`, and either a `compaction` strategy (`CompactionStrategy.SummaryQueue` or `CompactionStrategy.SingleSummary`) or a `compact()` method of your own — and bound via `memory` on `@Workflow`, `@Agent` or a model `@Router` (the lowest level that sets one wins; `NoMemory` sees no earlier turn). A compaction summarizes every turn older than the smallest `uncompactedTurns` among the agents and routers that share it, so no reader ever loses a turn:
 
 <!-- snippet-context
+import { secret } from "@agboss/core";
+import { ModelCost, ModelProvider, OpenRouterDriver } from "@agboss/core/models";
+import { minutes } from "@agboss/core/units";
 import {
   Application,
   Budget,
@@ -30,11 +33,23 @@ export class SupportTenantBudget implements BudgetHandler { maxSpend(): Usd { re
 @Budget({ name: "support-exec-budget", scope: BudgetScope.Execution })
 export class SupportExecBudget implements BudgetHandler { maxSpend(): Usd { return usd(0.5); } }
 
+@ModelProvider({
+  name: "support-model-provider",
+  driver: OpenRouterDriver({ apiKey: secret("OPENROUTER_API_KEY") }),
+  timeout: minutes(2),
+  maxStreamDuration: minutes(5),
+  cost: ModelCost.fromResponse(),
+})
+export class SupportModelProvider {}
+
 @Application({
   name: "support-application",
   version: "1.0.0",
+  defaults: { models: { maxTokens: 4096 } },
   workflows: [CompactingSupportWorkflow],
   budgets: [SupportAppBudget, SupportTenantBudget, SupportExecBudget],
+  modelProvider: SupportModelProvider,
+  providers: [SupportModelProvider],
 })
 export class SupportApplication {}
 -->

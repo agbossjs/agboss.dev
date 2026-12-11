@@ -50,8 +50,8 @@ import {
   judges: [GroundedOfferJudge],
   executionLimits: { maxRetries: 2, maxToolCalls: 6, maxVisits: 4 },
   temperature: 0.1,
-  maxTokens: 8192, // the output ceiling, thinking included; otherwise defaults.models.maxTokens of the workflow or application
-  reasoning: Reasoning.on({ budget: { tokens: 2048 }, effort: ReasoningEffort.Medium }), // thinking always has a budget
+  maxTokens: 8192, // the output ceiling of each call; otherwise defaults.models.maxTokens of the workflow or application
+  reasoning: Reasoning.on({ effort: ReasoningEffort.Medium }), // an effort alone: maxTokens bounds completion and thinking together
   cache: PromptCaching.on({
     retention: CacheRetention.FiveMinutes,
     cachedParts: [CachedPart.SystemPrompt, CachedPart.Tools, CachedPart.History],
@@ -130,6 +130,7 @@ import { OfferReviewWorkflow } from "./workflows/offer-review.workflow.js";
 @Application({
   name: "offer-application",
   version: "1.0.0",
+  defaults: { models: { maxTokens: 4096 } },
   workflows: [OfferReviewWorkflow],
   modelProvider: AgModelProvider,
   providers: [AgModelProvider],
@@ -186,7 +187,7 @@ import {
 import { McpServer, McpServerClient, McpTransport } from "@agboss/core/mcp";
 import { ModelCost, ModelProvider, OpenRouterDriver } from "@agboss/core/models";
 import { Rag, RagScope, RagSource, type RagRetrieval } from "@agboss/core/rag";
-import { days, minutes, usd, type Usd } from "@agboss/core/units";
+import { days, minutes, seconds, usd, type Usd } from "@agboss/core/units";
 import {
   CandidateInputDto,
   ChangesRequestedDto,
@@ -235,6 +236,7 @@ const serverTools = {
   command: "npx",
   args: ["comp-mcp"],
   tools: serverTools,
+  toolEffects: { fetch_salary_band: "reads" }, // every tool reads: a "read-only" @Tool may call it
 })
 export class CompensationMcpServer extends McpServerClient<typeof serverTools> {}
 
@@ -270,6 +272,7 @@ export class CompensationHandbookRag extends RagSource {
   name: "grounded-offer-judge",
   description: "Verifies offer review grounding",
   output: oneOf(DraftApprovedDto, ChangesRequestedDto),
+  timeout: seconds(5), // a code judge runs under a timeout: its own, else defaults.actions.timeout
 })
 export class GroundedOfferJudge implements JudgeHandler<DraftApprovedDto | ChangesRequestedDto> {
   judge(_input: JudgeInput<DraftApprovedDto | ChangesRequestedDto>): JudgeVerdict {
@@ -338,10 +341,10 @@ Every `@Agent` class name ends with `Agent` and its `name` option ends with `-ag
 | `judges` | `readonly Class[]` | No | `@Judge` classes that verify the agent's reply and trigger self-correction retries on failure. |
 | `executionLimits` | `AgentExecutionLimits` | No | `{ maxRetries, maxToolCalls, maxModelCalls, maxVisits }`: self-correction retries when a `@Judge` rejects or the answer is invalid, tool calls and model calls within one visit, and the times an execution may visit the agent (`LimitError.Visits`). The flat `maxRetries`, `maxToolCalls` and `maxVisits` of 0.1.0 are gone. |
 | `memory` | `Class` | No | The [`@Memory`](/reference/memory/) of this agent: its window and summaries (overrides the workflow's); `NoMemory` sees no earlier turn. |
-| `reasoning` | `Reasoning` | No | Thinking, always bounded: `Reasoning.off()` or `Reasoning.on({ budget: { tokens }, effort? })` with a whole budget from 1 (`effort`: `ReasoningEffort.Minimal \| Low \| Medium \| High \| ExtraHigh`, where the model takes both). `Reasoning.modelDecides()` is gone; a reasoning with no budget is `[limits.reasoning-unbounded]`. |
+| `reasoning` | `Reasoning` | No | Thinking, always bounded: `Reasoning.off()`, `Reasoning.on({ budget: { tokens }, effort? })` with a whole budget from 1 (counted on top of `maxTokens`), or `Reasoning.on({ effort })` for a model whose `maxTokens` already bounds completion and thinking together (OpenAI `o3` / `gpt-5`, Gemini 3, OpenRouter; its worst case is `maxTokens`). `effort` is `ReasoningEffort.Minimal \| Low \| Medium \| High \| ExtraHigh`; an `effort` beside a `budget` only where the model takes both (OpenRouter takes one or the other, which `agboss gate check <trigger> --models` reports). `Reasoning.modelDecides()` is gone; `Reasoning.on({})` (neither a budget nor an effort) is `[limits.reasoning-unbounded]`. |
 | `cache` | `CacheSetting` | No | Prompt caching policy (`PromptCaching.off()` or `PromptCaching.on({ retention, cachedParts, key })`; `whereSupported` is gone). |
 | `temperature` | `number` | No | Sampling temperature (`0` by default). |
-| `maxTokens` | `number` | Here or in the cascade | Output ceiling of every model call of the agent, a whole number from 1 (the thinking budget is inside it). Left out it comes from `@Workflow({ defaults: { models: { maxTokens } } })`, then `@Application({ defaults: { models: { maxTokens } } })`; none anywhere is `[limits.max-tokens-required]` naming the agent, a value that is no whole number from 1 `[limits.max-tokens-invalid]`. `TokenLimit.ModelMax` and the built-in `8192` are gone. |
+| `maxTokens` | `number` | Here or in the cascade | Output ceiling of every model call of the agent, a whole number from 1 (a reasoning `budget` is counted on top of it; with an effort alone it bounds completion and thinking together). Left out it comes from `@Workflow({ defaults: { models: { maxTokens } } })`, then `@Application({ defaults: { models: { maxTokens } } })`; none anywhere is `[limits.max-tokens-required]` naming the agent, a value that is no whole number from 1 `[limits.max-tokens-invalid]`. `TokenLimit.ModelMax` and the built-in `8192` are gone. |
 | `files` | `ModelFiles` | No | Which files of the thread reach this agent's model and how (views); bounded by the workflow's `@FilePolicy`. |
 | `piiPolicies` | `readonly Class[]` | No | Additional `@PiiPolicy` classes applied to this agent's model and tool calls. |
 | `excludePiiPolicies` | `readonly Class[]` | No | Application or workflow `@PiiPolicy` classes explicitly exempted for this agent. |
@@ -357,6 +360,6 @@ Every `@Agent` class name ends with `Agent` and its `name` option ends with `-ag
 | :--- | :--- | :--- |
 | `oneOf(DtoA, DtoB)`, `listOf(Dto)`, `optional(Dto)`, `historyOf(Dto, { maxPrevious })` | `"@agboss/core"` | Declares union output variants, list outputs, optional inputs, and bounded loop histories. |
 | `inline`, `PromptSource` | `"@agboss/core"` | The forms of a `prompt`. |
-| `Reasoning` & `PromptCaching` | `"@agboss/core/models"` | Configures bounded thinking (`Reasoning.on({ budget: { tokens } })`) and prompt caching (`PromptCaching.on({ … })`). |
+| `Reasoning` & `PromptCaching` | `"@agboss/core/models"` | Configures bounded thinking (`Reasoning.on({ budget: { tokens } })` or `Reasoning.on({ effort })`) and prompt caching (`PromptCaching.on({ … })`). |
 | `LimitError.Visits` | `"@agboss/core"` | Thrown before the model call when an agent exceeds `executionLimits.maxVisits` in a review loop; catchable via `.onError()`. |
 | `mockModel(AgentClass)` & `replyWith(Dto, value)` | `"@agboss/core/testing"` | Scripts deterministic agent responses, tool calls (`callTool`), and simulated latency (`waitFor`) in `testWith()` tests. |

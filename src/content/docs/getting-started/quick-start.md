@@ -26,7 +26,7 @@ cd my-app
 npm install
 ```
 
-`npx --yes --package=@agboss/cli agboss create my-app` (also available via `npm exec --yes --package=@agboss/cli -- agboss create my-app`) creates a project with `@agboss/core` in `dependencies`, `@agboss/cli` in `devDependencies`, `AGENTS.md`, and `CLAUDE.md` (`@AGENTS.md`). Running `npm install` runs `"postinstall": "npm run types"` (`agboss check`), which generates `.agboss/types.d.ts` and unpacks the bundled AI coding skills (`agboss`, `agboss-pipeline`, `agboss-evolve`) into `.agents/skills/<name>/`, linked from `.claude/skills/<name>`.
+`npx --yes --package=@agboss/cli agboss create my-app` (also available via `npm exec --yes --package=@agboss/cli -- agboss create my-app`) creates a project with `@agboss/core` in `dependencies`, `@agboss/cli` in `devDependencies`, `AGENTS.md`, and `CLAUDE.md` (`@AGENTS.md`). Running `npm install` runs `"postinstall": "agboss check --sync-only"`, which generates `.agboss/types.d.ts` and unpacks the bundled AI coding skills (`agboss`, `agboss-pipeline`, `agboss-evolve`) into `.agents/skills/<name>/`, linked from `.claude/skills/<name>`.
 
 ### Option 2 — Add to an existing project
 
@@ -131,6 +131,7 @@ export class SupportExecutionBudget implements BudgetHandler {
   workflows: [SupportWorkflow],
   modelProvider: OpenRouterModelProvider,
   providers: [OpenRouterModelProvider],
+  defaults: { models: { maxTokens: 4096 } },
   budgets: [
     SupportAppBudget,
     SupportTenantBudget,
@@ -151,7 +152,7 @@ export async function runOnce() {
 }
 ```
 
-Three things in this file are required and each fails `agboss check` when left out: the workflow's `historyTtl` (how long the history of its finished executions is kept: a duration such as `days(90)`, `Ttl.Forever` or `Ttl.None`), the application's `modelProvider` (the provider of every model that names none), and the `inline(…)` around a prompt that is text in the class (a file prompt is the path `"./support.prompt.md"`).
+Five things in this file are required and each fails `agboss check` when left out: the workflow's `historyTtl` (how long the history of its finished executions is kept: a duration such as `days(90)`, `Ttl.Forever` or `Ttl.None`), the application's `modelProvider` (the provider of every model that names none), an output ceiling for every model call (`defaults: { models: { maxTokens } }` here, or `maxTokens` on the agent; `[limits.max-tokens-required]`), the provider's `maxStreamDuration` beside its `timeout`, and the `inline(…)` around a prompt that is text in the class (a file prompt is the path `"./support.prompt.md"`). An `@Action` would also need a `timeout`, its own or `defaults: { actions: { timeout } }` (`[limits.timeout-required]`).
 
 ```ts title="test/support.workflow.test.ts" file=test/support.workflow.test.ts
 import { expect } from "vitest";

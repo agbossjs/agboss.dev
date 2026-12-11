@@ -151,6 +151,7 @@ export class TicketTriageWorkflow {}
 @Application({
   name: "ticket-triage-application",
   version: "1.0.0",
+  defaults: { models: { maxTokens: 4096 } },
   workflows: [TicketTriageWorkflow],
   modelProvider: TriageModelProvider,
   providers: [TriageModelProvider],

@@ -80,7 +80,9 @@ export class DeepResearchExecutionBudget implements BudgetHandler {
 ```
 
 ```ts title="src/support.application.ts" file=src/support.application.ts
-import { Application } from "@agboss/core";
+import { Application, secret } from "@agboss/core";
+import { ModelCost, ModelProvider, OpenRouterDriver } from "@agboss/core/models";
+import { minutes } from "@agboss/core/units";
 import {
   ApplicationDailyBudget,
   DeepResearchExecutionBudget,
@@ -90,9 +92,19 @@ import {
 } from "./budgets/support.budgets.js";
 import { DeepResearchWorkflow, SupportWorkflow } from "./workflows/support.workflow.js";
 
+@ModelProvider({
+  name: "support-model-provider",
+  driver: OpenRouterDriver({ apiKey: secret("OPENROUTER_API_KEY") }),
+  timeout: minutes(2),
+  maxStreamDuration: minutes(5),
+  cost: ModelCost.fromResponse(),
+})
+export class SupportModelProvider {}
+
 @Application({
   name: "support-application",
   version: "1.0.0",
+  defaults: { models: { maxTokens: 4096 } },
   tenantContext: SupportTenantContext,
   workflows: [SupportWorkflow, DeepResearchWorkflow],
   budgets: [
@@ -101,6 +113,8 @@ import { DeepResearchWorkflow, SupportWorkflow } from "./workflows/support.workf
     DefaultExecutionBudget,
     DeepResearchExecutionBudget,
   ],
+  modelProvider: SupportModelProvider,
+  providers: [SupportModelProvider],
 })
 export class SupportApplication {}
 ```

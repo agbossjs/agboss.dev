@@ -169,6 +169,7 @@ export class RefundExecBudget implements BudgetHandler { maxSpend(): Usd { retur
 @Application({
   name: "refund-application",
   version: "1.0.0",
+  defaults: { models: { maxTokens: 4096 } },
   workflows: [RefundWorkflow],
   modelProvider: RefundModelProvider,
   providers: [RefundModelProvider],
@@ -317,7 +318,7 @@ When embedding AGBoss inside an HTTP server (Fastify, Express, Hono, Next.js rou
 - **`PauseRespondent.Owner` (end-user confirmation):** `result.pending` includes `pauseId` so the user's client UI can render an inline Confirm/Cancel prompt, and `app.resume` verifies `{ ownerId }` matches the thread owner. An owner's pause needs no channel at all.
 - **`respondent` is who may answer, `actor` is who did.** The wrong credential is `PauseError.PermissionDenied`; the target's `permitAnswer(ctx)` is enforced before an answer is recorded.
 - **A hard deadline:** the target's `timeout` (`hours(24)`, or `workHours(8)` with a `@WorkingCalendar`) gives every pause an absolute deadline, fixed when the pause is made; an answer at or after it is `PauseError.Closed` (`reason: expired`), and the target's `onExpired` says what the expiry means — `PauseExpiration.fail()`, `.decide(answer)` or `.reassign(…)` (an escalation). `remindBefore` makes the channel's `onPauseExpiring` hear "expiring at …" once.
-- **Move a pause:** `app.extendPause({ pauseId, expiresIn: hours(24) }, { actor })` moves an open pause's deadline; `app.reassignPause({ pauseId, assignees: ["deputy-3"] }, { actor })` moves it to another addressee, or to a target of `escalatesTo`; `app.listPauses({ tenantId, target, status, expiringBefore })` pages the pauses of one target.
+- **Move a pause:** `app.setPauseTimeout({ pauseId, timeout: hours(24), reason }, { actor })` moves an open pause's deadline to now plus `timeout`, later or earlier (`Timeout.None` takes it away); `app.reassignPause({ pauseId, assignees: ["deputy-3"] }, { actor })` moves it to another addressee, or to a target of `escalatesTo`; `app.listPauses({ tenantId, target, status, expiringBefore })` pages the pauses of one target.
 - **Automatic button cleanup (`onPauseClosed`):** Whenever a pause your `@Channel` sent closes — a parallel branch became obsolete (a failed branch, quorum `BranchVerdict.Surplus`), `app.cancel`, an expiry, a reassignment, or an answer given elsewhere — AGBoss tells it, at least once, through `onPauseClosed(event)` with `event.reason` (`PauseClosedReason`), so your Slack/UI integration can disable stale buttons. Deduplicate by `event.deliveryId`. `@ChannelListener` hears the same events for every pause of the application.
 
 ## Operator commands: `app.cancel`, `app.stop`, `app.pause` and `app.unpause`

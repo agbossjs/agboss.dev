@@ -245,7 +245,7 @@ export class MetricsObserver {
 @PiiPolicy({
   name: "contact-pii-policy",
   description: "Pseudonymizes customer emails",
-  secret: secret("PII_PSEUDONYM_KEY"),
+  // no `secret`: tokenize() uses the storage's piiSecret (a key of its own would need its own variable: [storage.secret-shared])
   rules: [PiiKind.Email.tokenize()],
 })
 export class ContactPiiPolicy {}
@@ -363,7 +363,7 @@ When the framework cannot continue a tree safely (a checkpoint no key opens, a n
 | Related Entity | Import Path | Purpose |
 | :--- | :--- | :--- |
 | `createApp(AppClass, options?)` | `"@agboss/core"` | Boots the container, runs `onInit()` and `onStart()` on all components, starts recovery sweeps, and returns the `App` handle. Options: `profile` (`"prod"`, `"prod,economy"` or a list, layered left to right), `processEnv`, `meterProvider`, `tracerProvider`, `handleSignals` (listen for `SIGTERM` / `SIGINT`; off by default, the CLI passes `true`). |
-| `App` (`execute`, `resume`, `cancel`, `stop`, `pause`, `unpause`, `extendPause`, `reassignPause`, `listPauses`, `getExecution`, `listExecutions`, `listHeld`, `liftHold`, `cancelHeld`, `eraseData`, `erasureStatus`, `cancelErasure`, `checkReadiness`, `checkLiveness`, `close`) | `"@agboss/core"` | Runtime handle used to start workflows, resume pauses, cancel (undo what it did), stop (keep what it did) or freeze runs, report pod health (`HealthStatus.Healthy` / `Degraded` / `Unhealthy`), and drain gracefully on shutdown. With a `tenantContext` its point calls take a required `{ tenantId }`. |
+| `App` (`execute`, `resume`, `cancel`, `stop`, `pause`, `unpause`, `setPauseTimeout`, `reassignPause`, `listPauses`, `getExecution`, `listExecutions`, `recordFeedback`, `listHeld`, `liftHold`, `cancelHeld`, `exportLiveSnapshots`, `activateBuild`, `eraseData`, `erasureStatus`, `cancelErasure`, `checkReadiness`, `checkLiveness`, `close`) | `"@agboss/core"` | Runtime handle used to start workflows, resume pauses, cancel (undo what it did), stop (keep what it did) or freeze runs, report pod health (`HealthStatus.Healthy` / `Degraded` / `Unhealthy`), and drain gracefully on shutdown. With a `tenantContext` its point calls take a required `{ tenantId }`. |
 | `ExecutionOutput` | `"@agboss/core"` | A union on `status`: `Finished` (`output`, `finish`), `Paused` (`pending`, `isExternallyPaused`), `Stopped` and `Cancelled` — a cancel is an outcome, not a thrown error. |
 | `env()`, `env.optional()`, `secret()`, `defineEnv()` | `"@agboss/core"` | References to process variables, read once when the application starts, never at import: `defineEnv({...})` in a `*.env.ts` file names the application's own settings (a component takes them with `deps: [theEnv]`), and `env(...)` / `secret(...)` stand in storage, provider and endpoint decorators. Values per deployment come from a profile (`src/config/<name>.config.ts`, `configureEnv`). |
 | `ApplicationContext`, `Clock`, `Logger` | `"@agboss/core"` | Built-in container singletons injectable into any service, action, tool, or observer via `deps`. |

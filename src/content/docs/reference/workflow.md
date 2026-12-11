@@ -337,6 +337,9 @@ export class ComplianceCheckWorkflow {}
 
 <!--
 ```ts file=src/offer.application.ts
+import { secret } from "@agboss/core";
+import { ModelCost, ModelProvider, OpenRouterDriver } from "@agboss/core/models";
+import { minutes } from "@agboss/core/units";
 import { Application, Budget, BudgetPeriod, BudgetScope, type BudgetHandler } from "@agboss/core";
 import { usd, type Usd } from "@agboss/core/units";
 import { OfferWorkflow } from "./workflows/offer-negotiation.workflow.js";
@@ -348,11 +351,23 @@ export class OwTenantBudget implements BudgetHandler { maxSpend(): Usd { return 
 @Budget({ name: "ow-exec-budget", scope: BudgetScope.Execution })
 export class OwExecBudget implements BudgetHandler { maxSpend(): Usd { return usd(0.5); } }
 
+@ModelProvider({
+  name: "ow-model-provider",
+  driver: OpenRouterDriver({ apiKey: secret("OPENROUTER_API_KEY") }),
+  timeout: minutes(2),
+  maxStreamDuration: minutes(5),
+  cost: ModelCost.fromResponse(),
+})
+export class OwModelProvider {}
+
 @Application({
   name: "offer-application",
   version: "1.0.0",
+  defaults: { models: { maxTokens: 4096 } },
   workflows: [OfferWorkflow],
   budgets: [OwAppBudget, OwTenantBudget, OwExecBudget],
+  modelProvider: OwModelProvider,
+  providers: [OwModelProvider],
 })
 export class OfferApplication {}
 ```

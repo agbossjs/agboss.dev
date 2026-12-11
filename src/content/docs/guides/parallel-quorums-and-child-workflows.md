@@ -178,6 +178,7 @@ export class ReviewExecBudget implements BudgetHandler { maxSpend(): Usd { retur
 @Application({
   name: "review-application",
   version: "1.0.0",
+  defaults: { models: { maxTokens: 4096 } },
   workflows: [ParallelReviewWorkflow],
   modelProvider: ReviewModelProvider,
   providers: [ReviewModelProvider],
@@ -382,4 +383,4 @@ Every recursive workflow requires `executionLimits: { maxDepth }` on `@Workflow`
 ## Standalone Executable Proofs
 
 - **[Showcase: Distributed Agent Recovery (`agbossjs/distributed-agent-recovery`)](/examples/distributed-agent-recovery/):** Multi-process distributed release pipeline ([GitHub](https://github.com/agbossjs/distributed-agent-recovery)) demonstrating `.forEachItem(toWorkflow(ModuleWorkerWorkflow), …)` with `ChildPlacement.AnyWorker` across independent OS worker processes, sibling fairness load balancing, same-task checkpoint takeover after 30s lease expiration, two-layer zombie worker lease fencing, and LIFO saga compensation.
-- **[`05-cluster-work-stealing`](https://github.com/agbossjs/agboss-examples/tree/main/05-cluster-work-stealing):** Multi-instance cluster harness in [`agbossjs/agboss-examples`](https://github.com/agbossjs/agboss-examples) proving `ChildPlacement.AnyWorker` over the shared child queue and bounded recursive workflows (`maxDepth: 2`) (see [7 Verified Examples](/examples/verified-examples/)).
+- **[`05-cluster-work-stealing`](https://github.com/agbossjs/agboss-examples/tree/main/05-cluster-work-stealing):** Multi-instance cluster harness in [`agbossjs/agboss-examples`](https://github.com/agbossjs/agboss-examples) proving `ChildPlacement.AnyWorker` over the shared child queue and bounded recursive workflows (`maxDepth: 2`) (see [17 Verified Examples](/examples/verified-examples/)).

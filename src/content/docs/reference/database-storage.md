@@ -30,10 +30,34 @@ const databaseEnv = defineEnv({
 export class ClaimsDatabaseStorage {}
 ```
 
+<!--
+```ts file=src/claims/claims.workflow.ts
+import { Workflow, WorkflowFinish, WorkflowStart, onStart, Ttl } from "@agboss/core";
+import { WorkflowStartTextDto } from "@agboss/core/dto";
+
+@WorkflowStart({ name: "claims-workflow-start", description: "A claim", input: WorkflowStartTextDto })
+export class ClaimsWorkflowStart {}
+@WorkflowFinish({ name: "claims-workflow-finish", description: "Its receipt", output: WorkflowStartTextDto })
+export class ClaimsWorkflowFinish {}
+
+@Workflow({
+  name: "claims-workflow",
+  version: "1.0.0",
+  historyTtl: Ttl.Forever,
+  flow: [
+    onStart(ClaimsWorkflowStart)
+      .toFinish(ClaimsWorkflowFinish),
+  ],
+})
+export class ClaimsWorkflow {}
+```
+-->
+
 ```ts title="src/claims/claims.application.ts" file=src/claims/claims.application.ts
 import { Application, Budget, BudgetPeriod, BudgetScope, type BudgetHandler } from "@agboss/core";
 import { usd, type Usd } from "@agboss/core/units";
 import { ClaimsDatabaseStorage } from "./storages/claims.database-storage.js";
+import { ClaimsWorkflow } from "./claims.workflow.js";
 
 @Budget({ name: "claims-app-budget", scope: BudgetScope.Application, period: BudgetPeriod.Day })
 export class ClaimsAppBudget implements BudgetHandler { maxSpend(): Usd { return usd(20); } }
@@ -45,7 +69,7 @@ export class ClaimsExecBudget implements BudgetHandler { maxSpend(): Usd { retur
 @Application({
   name: "claims-application",
   version: "1.0.0",
-  workflows: [],
+  workflows: [ClaimsWorkflow],
   storage: ClaimsDatabaseStorage, // every store durable and shared: no [application.in-memory-…] warning
   budgets: [ClaimsAppBudget, ClaimsTenantBudget, ClaimsExecBudget],
 })
@@ -73,7 +97,7 @@ export class ClaimsApplication {}
 | `@DatabaseStorage` | `driver` | `StorageDriver` | Yes | `SqliteDriver({ path })`, `SqliteDriver.inMemory()`, or a store package's driver. |
 | `@DatabaseStorage` | `auditLogTtl` | `Milliseconds \| Ttl` | Yes | How long an audit-log row is kept: a duration, `Ttl.Forever` (never swept) or `Ttl.None` (swept at the next look). Replaces `retention.auditLog` (`[storage.retention-conflict]` when both are set). |
 | `@DatabaseStorage` | `ledgerEntriesTtl` | `Milliseconds \| Ttl` | Yes | How long a ledger entry is kept, above the 30 s lease (`[storage.ttl-invalid]`). Replaces `retention.costLedgerEntries`. |
-| `@DatabaseStorage` | `idempotencySecret`, `previousIdempotencySecret` | `SecretRef` | No | The key the `Idempotency` wire keys are an HMAC under; a key of its own (`[storage.secret-shared]`, `[storage.key-conflict]`). |
+| `@DatabaseStorage` | `idempotencySecret`, `previousIdempotencySecret` | `SecretRef` | No | The key the `Idempotency` wire keys are an HMAC under; a key of its own (`[storage.secret-shared]`). |
 | `@DatabaseStorage` | `piiSecret`, `previousPiiSecret` | `SecretRef` | No | The application's PII key (replaces `piiKeyField`); a `tokenize()` rule or a `sensitive: PiiAction.tokenize()` field without one fails the start (`[pii.secret-required]`). `previousPiiSecret` is for rotation. |
 | `@ClusterStorage` | `driver` | `StorageDriver` | Yes | The rows that coordinate instances — leases, the child queue, rate limits — in a store such as Redis. It needs a database whose driver keeps durable lease rows (`[storage.cluster-needs-durable-lease-store]`) and a database beside it (`[storage.database-required]`). Under it the database's lease row is the authority, written before the cluster acknowledges. |
 | `@ObjectStorage` | `driver` | `ObjectDriver` | Yes | Where files live: `S3Driver`, `LocalDiskDriver`, `InMemoryObjectDriver()`. |

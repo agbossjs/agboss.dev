@@ -259,7 +259,7 @@ export default defineConfig({
 					label: 'CLI, Examples & Releases',
 					items: [
 						{ label: 'agboss CLI', slug: 'cli' },
-						{ label: '7 Verified Examples & job-scout', slug: 'examples/verified-examples' },
+						{ label: '17 Verified Examples', slug: 'examples/verified-examples' },
 						{ label: 'Showcase: Distributed Agent Recovery', slug: 'examples/distributed-agent-recovery' },
 						{ label: 'Changelog & Releases', slug: 'changelog' },
 						{ label: 'About AGBoss', slug: 'about' },
@@ -311,7 +311,7 @@ export default defineConfig({
 						{
 							label: 'Examples',
 							paths: ['examples/**'],
-							description: '7 standalone verified applications in agbossjs/agboss-examples (01-hello-agboss through 07-langgraph-migration), the Distributed Agent Recovery multi-process showcase (agbossjs/distributed-agent-recovery), plus job-scout and flow-patterns.',
+							description: '17 standalone verified applications in agbossjs/agboss-examples (01-hello-agboss through 17-browser-bot-bypass), the Distributed Agent Recovery multi-process showcase (agbossjs/distributed-agent-recovery), plus flow-patterns.',
 						},
 					],
 					optionalLinks: [
@@ -323,7 +323,7 @@ export default defineConfig({
 						{
 							label: 'AGBoss Verified Examples Repository',
 							url: 'https://github.com/agbossjs/agboss-examples',
-							description: '7 standalone verified applications (01-hello-agboss, 02-path-scope-proof, 03-support-refund-desk, 04-travel-booking-saga, 05-cluster-work-stealing, 06-enterprise-agent-mesh, and 07-langgraph-migration).',
+							description: '17 standalone verified applications (01-hello-agboss through 17-browser-bot-bypass: path scope, sagas, clusters, the A2A and MCP mesh, the LangGraph migration, job-scout, routing, quorums, safe payments, payment gateways, RAG reranking, Kubernetes with PostgreSQL, MongoDB with Redis, and browsers).',
 						},
 						{
 							label: 'AGBoss Distributed Agent Recovery Showcase',

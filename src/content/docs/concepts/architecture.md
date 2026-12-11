@@ -279,7 +279,7 @@ AGBoss is designed for **[Progressive Crystallization](/concepts/progressive-cry
 
 ## Where are the executable proofs for all 7 invariants? (`agbossjs/agboss-examples`)
 
-Every invariant above is proven offline for `$0` in the 7 standalone applications of **[`agbossjs/agboss-examples`](https://github.com/agbossjs/agboss-examples)** (see [7 Verified Examples](/examples/verified-examples/)):
+Every invariant above is proven offline for `$0` in the 17 standalone applications of **[`agbossjs/agboss-examples`](https://github.com/agbossjs/agboss-examples)** (see [17 Verified Examples](/examples/verified-examples/)):
 - **[`01-hello-agboss`](https://github.com/agbossjs/agboss-examples/tree/main/01-hello-agboss)** — Canonical `1 class = 1 file` component layout, real async HTTP service DI (`PricingCatalogService`), production `src/http/server.ts`, and symmetric `tests/`.
 - **[`02-path-scope-proof`](https://github.com/agbossjs/agboss-examples/tree/main/02-path-scope-proof)** — Static detection of `[input.missing-on-path]`, `[input.outdated-on-path]`, `[launch.branch-outdates-sibling]`, and `[flow.uncompensated-action]` vs raw LangGraph.
 - **[`03-support-refund-desk`](https://github.com/agbossjs/agboss-examples/tree/main/03-support-refund-desk)** — Reversible `@PiiPolicy`, `@ToolInterceptor`, code guardrails, in-memory BM25/TF-IDF `@Rag`, `@Memory`, and 5-layer `@EvalSuite`.

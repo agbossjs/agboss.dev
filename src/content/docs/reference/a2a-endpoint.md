@@ -205,6 +205,7 @@ import { SupportWorkflow } from "./support/workflows/support/support.workflow.js
 @Application({
   name: "support-application",
   version: "1.0.0",
+  defaults: { models: { maxTokens: 4096 } },
   workflows: [SupportWorkflow],
   modelProvider: OpenRouterModelProvider,
   providers: [OpenRouterModelProvider, ApiKeyDirectory],

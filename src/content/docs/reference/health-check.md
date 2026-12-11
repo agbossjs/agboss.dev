@@ -25,21 +25,21 @@ export class ClaimsApiService implements OnInit, OnStart, OnStop, OnDestroy {
   private ready = false;
 
   onInit(): void {
-    // 1. Runs in topological dependency order during createApp()
+    // 1. Runs in topological dependency order during createApp(): opens its own connection
+    this.ready = true; // a field is wired only in the constructor or onInit / onReady / onBeforeDestroy / onDestroy ([state.instance-field])
   }
 
   onStart(): void {
-    // 2. Opens connections after all onInit() hooks complete
-    this.ready = true;
+    // 2. Runs after all onInit() hooks complete, before the first execution
   }
 
   onStop(): void {
-    // 3. Runs in reverse topological order on app.close() / SIGTERM
-    this.ready = false;
+    // 3. Runs in reverse topological order on app.close() / SIGTERM: stop taking work
   }
 
   onDestroy(): void {
     // 4. Final cleanup after active execution leases are released
+    this.ready = false;
   }
 
   ping(): Promise<boolean> {

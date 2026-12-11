@@ -80,6 +80,7 @@ export class JobBoardSearchTool {
   name: "citation-format-judge",
   description: "Checks that the reply contains at least one bracketed [source] citation",
   output: OpeningsDto,
+  timeout: seconds(5), // code a judge runs is bounded: its own timeout, else defaults.actions.timeout
 })
 export class CitationFormatJudge implements JudgeHandler<OpeningsDto> {
   judge(input: JudgeInput<OpeningsDto>): JudgeVerdict {
@@ -95,6 +96,7 @@ export class CitationFormatJudge implements JudgeHandler<OpeningsDto> {
   name: "answer-grounded-judge",
   description: "Verifies that every listed role is grounded and complete",
   maxModelCalls: 2, // the model calls one judge() may make; a judge that injects a model must declare it
+  timeout: seconds(30),
   model: "typesafe/jev-1.13",
   modelProvider: EvalDecisionsModelProvider,
   output: OpeningsDto,
@@ -222,6 +224,7 @@ export class JobScoutEvalWorkflow {}
 @Application({
   name: "job-scout-eval-application",
   version: "1.0.0",
+  defaults: { models: { maxTokens: 4096 } },
   workflows: [JobScoutEvalWorkflow],
   modelProvider: ScoutEvalModelProvider,
   providers: [ScoutEvalModelProvider, EvalDecisionsModelProvider],
@@ -491,4 +494,4 @@ npx agboss eval ui --dir .artifacts/eval
 
 ## Standalone Executable Proof: [`03-support-refund-desk`](https://github.com/agbossjs/agboss-examples/tree/main/03-support-refund-desk)
 
-Inspect **[`03-support-refund-desk`](https://github.com/agbossjs/agboss-examples/tree/main/03-support-refund-desk)** in [`agbossjs/agboss-examples`](https://github.com/agbossjs/agboss-examples) for a complete runnable `@EvalSuite` (`src/eval-suites/refund-desk.eval-suite.ts`), compact git-diff-friendly baseline (`eval/baseline/main-baseline.json`), human label calibration (`eval/human-labels/refund-desk-eval-suite.jsonl`), and PII-safe `generate eval-case` promotion (see [7 Verified Examples](/examples/verified-examples/)).
+Inspect **[`03-support-refund-desk`](https://github.com/agbossjs/agboss-examples/tree/main/03-support-refund-desk)** in [`agbossjs/agboss-examples`](https://github.com/agbossjs/agboss-examples) for a complete runnable `@EvalSuite` (`src/eval-suites/refund-desk.eval-suite.ts`), compact git-diff-friendly baseline (`eval/baseline/main-baseline.json`), human label calibration (`eval/human-labels/refund-desk-eval-suite.jsonl`), and PII-safe `generate eval-case` promotion (see [17 Verified Examples](/examples/verified-examples/)).
