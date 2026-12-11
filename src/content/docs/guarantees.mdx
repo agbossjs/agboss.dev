@@ -68,7 +68,7 @@ A guarantee holds while its assumptions hold. The ones that matter in practice:
 | **Store contract suites** | Every rule of every store contract — run by our stores, and by deliberately broken stores that must fail them. |
 | **Fault suite** | Real processes killed, frozen and cut from the database at fixed points of their store calls; every run checked for one owner, one effect, one charge and no effect after a cancel. |
 | **Interleaving explorer** | Every schedule of two instances up to a depth, with clocks skewed by up to ten leases; a failure prints the minimal schedule. |
-| **Mutation testing** | Every mutant of the modules that handle money, leases and cancellation is killed by a test, or justified as equivalent where it stands — held at 100 % in CI. |
+| **Mutation testing** | Every mutant of the modules that handle money, leases and cancellation is killed by a test, or justified as equivalent where it stands — held at 100 %: the shards a change touches run before it merges, and every shard runs nightly. |
 | **Executable examples** | [17 examples](/examples/verified-examples/) that inject the failure and show the evidence: [`11-safe-payments`](https://github.com/agbossjs/agboss-examples/tree/main/11-safe-payments), [`14-kubernetes-postgres-scaling`](https://github.com/agbossjs/agboss-examples/tree/main/14-kubernetes-postgres-scaling), [`04-travel-booking-saga`](https://github.com/agbossjs/agboss-examples/tree/main/04-travel-booking-saga) and the rest. |
 
 More: [Guarantees across processes](https://github.com/agbossjs/agboss/wiki/Guarantees-across-processes) (the fault scenarios) · [Deploying on Kubernetes](https://github.com/agbossjs/agboss/wiki/Deploying-on-Kubernetes) (what the platform must provide).

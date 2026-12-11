@@ -291,7 +291,7 @@ export default defineConfig({
 					description:
 						'AGBoss is HarnessDSL: a typed language for agent harnesses, embedded in TypeScript and compiled to LangGraph. A harness is written as typed decorator components (agents, routers, actions, tools, budgets) and flow paths. The compiler, agboss check, rejects a harness that would break in production before any model is called, and the runtime keeps its guarantees under failure: saga compensation, budgets, PII masking, human pauses and multi-instance leases. Verified before they run. Correct when things go wrong. Built to evolve for years.',
 					details:
-						'Install with `npm exec --yes --package=@agboss/cli@0.1.2 -- agboss create my-app`. Six Apache-2.0 packages at 0.1.2: @agboss/core (runtime), @agboss/cli (compiler, generator, dev tools), @agboss/langfuse (Langfuse tracing), and the stores @agboss/postgres, @agboss/mongodb and @agboss/redis for several instances. Workflows use one chained call per line (`onStart(Start).toAgent(Agent).toFinish(Finish)`), DTOs are validated field-decorated classes (`@agboss/core/dto`), settings come from `defineEnv`, and tests run offline with `testWith(App)` and `testUnit(Component)` from `@agboss/core/testing`.',
+						'Install with `npm exec --yes --package=@agboss/cli@0.1.2 -- agboss create my-app`. Six Apache-2.0 packages at 0.1.2: @agboss/core (runtime), @agboss/cli (compiler, generator, dev tools), @agboss/langfuse (Langfuse tracing), and the stores @agboss/postgres, @agboss/mongodb and @agboss/redis for several instances. Workflows use one chained call per line (`onStart(Start).toAgent(Agent).toFinish(Finish)`), DTOs are validated field-decorated classes (`@agboss/core/dto`), settings come from `defineEnv`, and tests run offline with `testWith(App)`, `testAgent(Agent)` and `testUnit(Component)` from `@agboss/core/testing`.',
 					customSets: [
 						{
 							label: 'Core Concepts & HarnessDSL (HDSL)',
@@ -301,7 +301,7 @@ export default defineConfig({
 						{
 							label: 'Production, FinOps, Security & Testing Guides',
 							paths: ['guides/**'],
-							description: 'Testing with testWith and testUnit, @EvalSuite and pass@k / pass^k, error handling and rollback, channels and two-phase pauses, FinOps budgets, PII policies, SQLite durability, ChildPlacement.AnyWorker work-stealing, Langfuse tracing, MCP, RAG, A2A mesh + agboss hub, and AI coding skills.',
+							description: 'Testing with testWith, testAgent and testUnit, @EvalSuite and pass@k / pass^k, error handling and rollback, channels and two-phase pauses, FinOps budgets, PII policies, SQLite durability, ChildPlacement.AnyWorker work-stealing, Langfuse tracing, MCP, RAG, A2A mesh + agboss hub, and AI coding skills.',
 						},
 						{
 							label: 'API Reference, CLI & Changelog',
@@ -328,7 +328,7 @@ export default defineConfig({
 						{
 							label: 'AGBoss Distributed Agent Recovery Showcase',
 							url: 'https://github.com/agbossjs/distributed-agent-recovery',
-							description: 'Multi-process distributed AI release pipeline demonstrating ChildPlacement.AnyInstance load balancing, LIFO saga compensation, live AI recovery planning, checkpoint takeover, and two-layer zombie worker lease fencing.',
+							description: 'Multi-process distributed AI release pipeline demonstrating ChildPlacement.AnyWorker load balancing, LIFO saga compensation, live AI recovery planning, checkpoint takeover, and two-layer zombie worker lease fencing.',
 						},
 						{
 							label: 'Why AGBoss',

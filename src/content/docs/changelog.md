@@ -3,7 +3,7 @@ title: Changelog & Release Notes
 description: Release history, architectural milestones, and npm package versioning (@agboss/core, @agboss/cli, @agboss/langfuse, @agboss/postgres, @agboss/mongodb, @agboss/redis) for AGBoss, HarnessDSL for agent harnesses.
 ---
 
-This page tracks releases and architectural milestones of the AGBoss framework. Every code snippet in the AGBoss documentation is compiled and verified against the current public package exports by `check:docs` in CI.
+This page tracks releases and architectural milestones of the AGBoss framework. Every TypeScript snippet of the current documentation pages is compiled against the released packages by `check:docs` in CI, except the few short excerpts marked as such (the Feature Explorer's snippets are excerpts too).
 
 ## What is in AGBoss `v0.1.2` (Latest Release)
 
@@ -34,4 +34,4 @@ AGBoss publishes the official scoped [`@agboss/core`](https://www.npmjs.com/pack
 - **`0.1.1` (Previous Release):** The API rework of `@agboss/core` and `@agboss/cli`, a hard break from `0.1.0` with no compatibility layer; its docs are archived at [/0.1.1/](/0.1.1/).
 - **`0.1.0` (First Release):** First public release of the framework and the CLI; its API is not supported by `0.1.2`; its docs are archived at [/0.1.0/](/0.1.0/).
 
-When upgrading from earlier pre-release layouts that imported deprecated subpath entry points such as `@agboss/core/graph` or `@agboss/core/memory`, run `npx agboss migrate imports` to rewrite imports to the canonical entry points (`@agboss/core`, `@agboss/core/dto`, `@agboss/core/models`, `@agboss/core/units`, `@agboss/core/rag`, `@agboss/core/mcp`, `@agboss/core/a2a`, `@agboss/core/testing`, `@agboss/core/eval`, `@agboss/core/eslint`).
+When upgrading from earlier pre-release layouts that imported deprecated subpath entry points such as `@agboss/core/graph` or `@agboss/core/router`, run `npx agboss migrate imports` to rewrite imports to the canonical entry points (`@agboss/core`, `@agboss/core/dto`, `@agboss/core/models`, `@agboss/core/units`, `@agboss/core/stores`, `@agboss/core/rag`, `@agboss/core/mcp`, `@agboss/core/a2a`, `@agboss/core/describe`, `@agboss/core/testing`, `@agboss/core/eval`, `@agboss/core/eslint`). It does not rewrite the 0.1.2 changes, which have no codemod.
