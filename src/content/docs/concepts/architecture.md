@@ -21,7 +21,7 @@ AGBoss replaces convention with **7 compile-time and runtime architectural invar
 | **4** | **Prompt Prefix Cache Invariance** | `[prompt.input-in-instructions]`, sorted `@Tool` & `@Dto` JSON Schemas, deterministic HMAC-SHA256 [`tokenize()`](/reference/pii-policy/) | Dynamic strings or random PII UUIDs invalidating the LLM KV prefix cache on every turn (10x token cost explosion) |
 | **5** | **Transactional LIFO Sagas & Idempotency** | `ExecutionContext.step.idempotencyKey`, `compensateWith` / `committedBy`, `[flow.uncompensated-action]`, `[flow.uncommitted-action]`, `[flow.compensation-out-of-order]`, `[action.committer-without-compensator]` | Duplicate side effects on crash-recovery or dangling uncommitted writes on quorum `Surplus` / budget abort |
 | **6** | **Zero-Leakage DI & 4-Stage Scaling** | [`@Application`](/concepts/application/), `[di.instance-provider]`, `OnInit..OnDestroy`, `app.close()` drain, `@DatabaseStorage` with a SQLite WAL driver, `ChildPlacement.AnyWorker`, [`@HealthCheck`](/reference/health-check/) | Global singletons leaking across tests, split-brain multi-pod execution, or rewriting code to move from tests to Kubernetes |
-| **7** | **Progressive Crystallization & AI Skills** | `agboss describe --json` (`configHash`, `promptHash`, `schemaHash`), `agboss hub`, [`AGENTS.md` & 13 Skill Modules](/concepts/ai-coding-skills/) | Keeping settled Desire Paths on expensive LLM calls forever, or coding agents hallucinating legacy APIs |
+| **7** | **Progressive Crystallization & AI Skills** | `agboss describe --json` (`configHash`, `promptHash`, `schemaHash`), `agboss hub`, [`AGENTS.md` & Skill Modules](/concepts/ai-coding-skills/) | Keeping settled Desire Paths on expensive LLM calls forever, or coding agents hallucinating legacy APIs |
 
 ---
 
@@ -38,7 +38,6 @@ AGBoss enforces **strict role segregation** at the decorator and compiler level 
 
 <!-- snippet-context
 import { Workflow, WorkflowFinish, WorkflowStart, onStart, toAction, toAgent, Ttl } from "@agboss/core";
-import { seconds } from "@agboss/core/units";
 // @snippet
 @WorkflowStart({ name: "settlement-workflow-start", description: "Start", input: OrderDto })
 export class SettlementStart {}
@@ -79,6 +78,7 @@ import {
   type RouterHandler,
 } from "@agboss/core";
 import { Integer, Text } from "@agboss/core/dto";
+import { seconds } from "@agboss/core/units";
 
 export class OrderDto {
   @Text()
@@ -130,6 +130,9 @@ export class LowRiskArbiter {
 @Action({
   name: "risk-check-action",
   description: "Captures payment deterministically after fraud quorum",
+  effect: "at-least-once",
+  reason: "a repeat of this step is harmless in this example",
+  timeout: seconds(30),
   input: { order: OrderDto },
   output: ReceiptDto,
 })
@@ -142,6 +145,9 @@ export class RiskCheckAction implements ActionHandler<RiskCheckAction> {
 @Action({
   name: "direct-capture-action",
   description: "Captures low-value order directly without invoking an LLM",
+  effect: "at-least-once",
+  reason: "a repeat of this step is harmless in this example",
+  timeout: seconds(30),
   input: { order: OrderDto },
   output: ReceiptDto,
 })
@@ -155,6 +161,7 @@ export class DirectCaptureAction implements ActionHandler<DirectCaptureAction> {
   name: "settlement-router",
   description: "Routes high-value orders to fraud analysis before capture",
   decidedBy: DecidedBy.Code,
+  timeout: seconds(5), // code the workflow runs has a wall-clock bound, no built-in default
   input: { order: OrderDto },
   routes: [RiskCheckAction, DirectCaptureAction],
 })
@@ -266,17 +273,17 @@ An agentic workflow should not remain 100% stochastic forever. Early in a produc
 AGBoss is designed for **[Progressive Crystallization](/concepts/progressive-crystallization/)**:
 - `npx agboss describe --json` exports the complete static revision snapshot of your application, including content-addressed `configHash` (workflow topology), `promptHash` (per-agent/router prompt), and `schemaHash` (per-DTO schema) for every node.
 - Correlating this snapshot with `ExecutionRecord` and spans in Langfuse / OpenTelemetry exposes settled paths so you can crystallize `DecidedBy.Model` $\to$ `DecidedBy.Code`, repetitive `@Tool` chains $\to$ `@Action`, and `ChannelOutcome.awaitReply()` $\to$ `ChannelOutcome.decided(...)` without changing neighbor contracts in the graph.
-- Using **[`AGENTS.md` and the 13 offline-synced skill modules](/concepts/ai-coding-skills/)**, an engineer can instruct Codex, Cursor, Windsurf, Copilot, or Claude Code to perform this crystallization and immediately prove equivalence on golden datasets via `npx agboss compare`.
+- Using **[`AGENTS.md` and the offline-synced skills](/concepts/ai-coding-skills/)**, an engineer can instruct Codex, Cursor, Windsurf, Copilot, or Claude Code to perform this crystallization and immediately prove equivalence with a signed `@EvalSuite` baseline (`npx agboss eval run`, which exits `5` when a case regresses).
 
 ---
 
 ## Where are the executable proofs for all 7 invariants? (`agbossjs/agboss-examples`)
 
-Every invariant above is proven offline for `$0` in the 7 standalone applications of **[`agbossjs/agboss-examples`](https://github.com/agbossjs/agboss-examples)** (see [7 Verified Examples](/examples/verified-examples/)):
+Every invariant above is proven offline for `$0` in the 17 standalone applications of **[`agbossjs/agboss-examples`](https://github.com/agbossjs/agboss-examples)** (see [17 Verified Examples](/examples/verified-examples/)):
 - **[`01-hello-agboss`](https://github.com/agbossjs/agboss-examples/tree/main/01-hello-agboss)** — Canonical `1 class = 1 file` component layout, real async HTTP service DI (`PricingCatalogService`), production `src/http/server.ts`, and symmetric `tests/`.
 - **[`02-path-scope-proof`](https://github.com/agbossjs/agboss-examples/tree/main/02-path-scope-proof)** — Static detection of `[input.missing-on-path]`, `[input.outdated-on-path]`, `[launch.branch-outdates-sibling]`, and `[flow.uncompensated-action]` vs raw LangGraph.
 - **[`03-support-refund-desk`](https://github.com/agbossjs/agboss-examples/tree/main/03-support-refund-desk)** — Reversible `@PiiPolicy`, `@ToolInterceptor`, code guardrails, in-memory BM25/TF-IDF `@Rag`, `@Memory`, and 5-layer `@EvalSuite`.
 - **[`04-travel-booking-saga`](https://github.com/agbossjs/agboss-examples/tree/main/04-travel-booking-saga)** — Reverse-order LIFO saga compensation (`compensateWith`, `committedBy`), `.joinQuorum()`, SQLite WAL crash recovery, and HITL `onPauseClosed`.
 - **[`05-cluster-work-stealing`](https://github.com/agbossjs/agboss-examples/tree/main/05-cluster-work-stealing)** — `ChildPlacement.AnyWorker`, recursive `toWorkflow(() => Self)`, 30s SQLite leases & fencing, `executionLimits.maxConcurrentSteps` backpressure, and `@HealthCheck`.
-- **[`06-enterprise-agent-mesh`](https://github.com/agbossjs/agboss-examples/tree/main/06-enterprise-agent-mesh)** — 3-service mesh (`1-order-gateway`, `2-billing-a2a`, `3-catalog-mcp`) over A2A + MCP, Ed25519 mesh envelope, `LimitError.MeshLoop`, and `agboss check --federation`.
-- **[`07-langgraph-migration`](https://github.com/agbossjs/agboss-examples/tree/main/07-langgraph-migration)** — Side-by-side comparison of `before-langgraph/` (`Annotation.Root` God State) vs `after-agboss/` (`@Dto`, `@Router`, `@Action`, `@Channel`, and `agboss check --strict`).
+- **[`06-enterprise-agent-mesh`](https://github.com/agbossjs/agboss-examples/tree/main/06-enterprise-agent-mesh)** — 3-service mesh (`1-order-gateway`, `2-billing-a2a`, `3-catalog-mcp`) over A2A + MCP, Ed25519 mesh envelope, `LimitError.MeshLoop`, and `agboss check --against`.
+- **[`07-langgraph-migration`](https://github.com/agbossjs/agboss-examples/tree/main/07-langgraph-migration)** — Side-by-side comparison of `before-langgraph/` (`Annotation.Root` God State) vs `after-agboss/` (`@Dto`, `@Router`, `@Action`, `@Channel`, and a clean `agboss check`).

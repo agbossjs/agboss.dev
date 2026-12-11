@@ -3,7 +3,7 @@ title: About AGBoss
 description: "AGBoss is HarnessDSL, a typed language for agent harnesses embedded in TypeScript and compiled to LangGraph. Who maintains the Apache-2.0 packages, how the project is organized, and how to contribute."
 ---
 
-**AGBoss** is **HarnessDSL**: a typed language for agent harnesses, embedded in TypeScript and compiled to [LangGraph](https://www.langchain.com/langgraph). Its compiler (`agboss check`) rejects a harness that would break in production before any model is called, and its runtime keeps its guarantees under failure. It is published under Apache-2.0 as six npm packages at 0.1.1: `@agboss/core`, `@agboss/cli`, `@agboss/langfuse`, `@agboss/postgres`, `@agboss/mongodb` and `@agboss/redis`. The name expands to Agent Graph Builder Open Source System. In HarnessDSL, `*.workflow.ts` `flow` chains and contract decorators declare narrow `@Dto` handoffs, Path Scope, quorums, and `compensateWith` / `committedBy` sagas.
+**AGBoss** is **HarnessDSL**: a typed language for agent harnesses, embedded in TypeScript and compiled to [LangGraph](https://www.langchain.com/langgraph). Its compiler (`agboss check`) rejects a harness that would break in production before any model is called, and its runtime keeps its guarantees under failure. It is published under Apache-2.0 as six npm packages at 0.1.2: `@agboss/core`, `@agboss/cli`, `@agboss/langfuse`, `@agboss/postgres`, `@agboss/mongodb` and `@agboss/redis`. The name expands to Agent Graph Builder Open Source System. In HarnessDSL, `*.workflow.ts` `flow` chains and contract decorators declare narrow `@Dto` handoffs, Path Scope, quorums, and `compensateWith` / `committedBy` sagas.
 
 It is designed for Senior, Staff, and Principal engineers and CTOs who build multi-agent systems scaling to hundreds of nodes with AI coding agents (Codex, Cursor, Windsurf, Copilot, Gemini CLI, Claude Code) and require compile-time guarantees, predictable token economics, and zero vendor lock-in.
 
@@ -30,7 +30,7 @@ AGBoss complements LangGraph rather than replacing it. Every `@Workflow` compile
 
 ## Open-source governance and licensing
 
-The entire AGBoss framework (`@agboss/core`), CLI (`@agboss/cli`), documentation verification suite, and built-in AI coding skills (`AGENTS.md`, `CLAUDE.md`, and `.claude/skills/agboss/`) are published under the [Apache License 2.0](https://github.com/agbossjs/agboss/blob/main/LICENSE).
+The entire AGBoss framework (`@agboss/core`), CLI (`@agboss/cli`), documentation verification suite, and built-in AI coding skills (`AGENTS.md`, `CLAUDE.md`, and `.agents/skills/`) are published under the [Apache License 2.0](https://github.com/agbossjs/agboss/blob/main/LICENSE).
 
 | Component | Package / Location | License | Purpose |
 | --- | --- | --- | --- |

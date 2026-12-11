@@ -17,6 +17,7 @@ import {
   inline,
 } from "@agboss/core";
 import { WorkflowStartTextDto } from "@agboss/core/dto";
+import { seconds } from "@agboss/core/units";
 import {
   AuditLogAgent,
   BillingAgent,
@@ -24,6 +25,7 @@ import {
   ClaimRefundAgent,
   OrderPolicyService,
   RefundAgent,
+  RtDecisionsModelProvider,
   TechnicalSupportAgent,
 } from "../support.components.js";
 import { OrderClaimDto } from "../dto/order.dto.js";
@@ -34,6 +36,7 @@ import { OrderClaimDto } from "../dto/order.dto.js";
   description: "Routes incoming customer messages to the matching specialist",
   decidedBy: DecidedBy.Model,
   model: "typesafe/jev-1.13",
+  modelProvider: RtDecisionsModelProvider, // a decision model is served by a DecisionsDriver provider
   input: {
     message: WorkflowStartTextDto,
   },
@@ -65,6 +68,7 @@ export class IntentTriageRouter {}
     claim: OrderClaimDto,
   },
   deps: [OrderPolicyService],
+  timeout: seconds(5), // a code router is cut at its timeout (StepError.CodeTimeout); or defaults.actions.timeout
   routes: [ClaimRefundAgent, ClaimBillingAgent], // a code router's route is its class
 
 })
@@ -183,9 +187,29 @@ import {
   type ActionHandler,
   type InputOf,
   inline,
+  secret,
 } from "@agboss/core";
 import { WorkflowFinishTextDto, WorkflowStartTextDto } from "@agboss/core/dto";
+import { DecisionsDriver, ModelCost, ModelProvider, OpenRouterDriver } from "@agboss/core/models";
 import { OrderClaimDto } from "./dto/order.dto.js";
+import { minutes, seconds } from "@agboss/core/units";
+
+@ModelProvider({
+  name: "rt-model-provider",
+  driver: OpenRouterDriver({ apiKey: secret("OPENROUTER_API_KEY") }),
+  timeout: minutes(2),
+  maxStreamDuration: minutes(5),
+  cost: ModelCost.fromResponse(),
+})
+export class RtModelProvider {}
+
+@ModelProvider({
+  name: "rt-decisions-model-provider",
+  driver: DecisionsDriver({ baseUrl: "https://openrouter.ai/api/v1", apiKey: secret("OPENROUTER_API_KEY") }),
+  timeout: seconds(30),
+  cost: ModelCost.fromResponse(),
+})
+export class RtDecisionsModelProvider {}
 
 @Injectable()
 export class OrderPolicyService {
@@ -224,6 +248,8 @@ export class ClaimBillingAgent {}
 @Action({
   name: "combine-claim-replies-action",
   description: "Combines parallel claim replies",
+  effect: "read-only",
+  timeout: seconds(30),
   input: { replies: listOf(WorkflowFinishTextDto) },
   output: WorkflowFinishTextDto,
 })
@@ -241,6 +267,7 @@ export class CombineClaimRepliesAction implements ActionHandler<CombineClaimRepl
 import { Application, Budget, BudgetPeriod, BudgetScope, type BudgetHandler } from "@agboss/core";
 import { usd, type Usd } from "@agboss/core/units";
 import { SupportRoutingWorkflow } from "./workflows/support-routing.workflow.js";
+import { RtDecisionsModelProvider, RtModelProvider } from "./support.components.js";
 
 @Budget({ name: "rt-app-budget", scope: BudgetScope.Application, period: BudgetPeriod.Day })
 export class RtAppBudget implements BudgetHandler { maxSpend(): Usd { return usd(20); } }
@@ -252,7 +279,10 @@ export class RtExecBudget implements BudgetHandler { maxSpend(): Usd { return us
 @Application({
   name: "support-routing-application",
   version: "1.0.0",
+  defaults: { models: { maxTokens: 4096 } },
   workflows: [SupportRoutingWorkflow],
+  modelProvider: RtModelProvider,
+  providers: [RtModelProvider, RtDecisionsModelProvider],
   budgets: [RtAppBudget, RtTenantBudget, RtExecBudget],
 })
 export class SupportRoutingApplication {}
@@ -279,6 +309,7 @@ Every `@Router` class name ends with `Router` and its `name` option ends with `-
 | `piiPolicies` / `excludePiiPolicies` | Both | `readonly Class[]` | No | `@PiiPolicy` classes masking inputs before they reach the router model. |
 | `guardrails` / `excludeGuardrails` | Both | `readonly Class[]` | No | `@InputGuardrail` classes evaluated before the router model runs. |
 | `deps` | `DecidedBy.Code` | `readonly Token[]` | No | Constructor dependencies (`ExecutionContext`, `@Injectable` services) injected into the code router class. |
+| `timeout` | `DecidedBy.Code` | `Milliseconds` | Here or in the cascade | A wall-clock bound on `route(input)`, `seconds(5)`. Left out, `@Workflow({ defaults: { actions: { timeout } } })` and then `@Application({ defaults: { actions: { timeout } } })` apply; there is no built-in value, so a code router with none is `[limits.timeout-required]`. Past it the step fails as `StepError.CodeTimeout` (not `ActionOutcomeUnknown`: a router changes nothing, so a retry is safe); the framework stops waiting, it cannot stop the code. A model router does not take it (its call is bound by the provider's `timeout`); its `maxTokens` comes from the cascade when its model is a chat model. |
 
 ### Route entries (`routes: [...]`)
 

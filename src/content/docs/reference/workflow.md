@@ -59,7 +59,11 @@ import {
   defaults: {
     models: {
       temperature: 0.2,
-      reasoning: Reasoning.on({ effort: ReasoningEffort.Low }),
+      maxTokens: 4096, // the output ceiling of every model use that sets none
+      reasoning: Reasoning.on({ budget: { tokens: 1024 }, effort: ReasoningEffort.Low }),
+    },
+    actions: {
+      timeout: seconds(30), // every action and code step that sets none
     },
     router: {
       model: "typesafe/jev-1.13",
@@ -162,7 +166,7 @@ import {
   type ActionHandler,
   type InputOf,
 } from "@agboss/core";
-import { days } from "@agboss/core/units";
+import { days, seconds } from "@agboss/core/units";
 import {
   AuditVerdictDto,
   CandidateInputDto,
@@ -273,7 +277,7 @@ export class LegalAuditAgent {}
 })
 export class TriageRouter {}
 
-@Arbiter({ name: "audit-arbiter" })
+@Arbiter({ name: "audit-arbiter", timeout: seconds(5) })
 export class AuditArbiter {
   @Arbitrate(SecurityAuditAgent, LegalAuditAgent)
   hasAuditor(v: AuditVerdictDto): boolean { return v.auditor.length > 0; }
@@ -282,6 +286,9 @@ export class AuditArbiter {
 @Action({
   name: "send-offer-action",
   description: "Sends approved offer",
+  effect: "at-least-once",
+  reason: "a duplicate offer mail is acceptable in this example",
+  timeout: seconds(30),
   input: { approval: DraftApprovedDto, verdicts: listOf(AuditVerdictDto) },
 })
 export class SendOfferAction implements ActionHandler<SendOfferAction> {
@@ -291,6 +298,9 @@ export class SendOfferAction implements ActionHandler<SendOfferAction> {
 @Action({
   name: "notify-recruiter-action",
   description: "Notifies recruiter on error",
+  effect: "at-least-once",
+  reason: "a duplicate notice to the recruiter is acceptable",
+  timeout: seconds(30),
   input: { draft: optional(OfferDraftDto) },
 })
 export class NotifyRecruiterAction implements ActionHandler<NotifyRecruiterAction> {
@@ -327,6 +337,9 @@ export class ComplianceCheckWorkflow {}
 
 <!--
 ```ts file=src/offer.application.ts
+import { secret } from "@agboss/core";
+import { ModelCost, ModelProvider, OpenRouterDriver } from "@agboss/core/models";
+import { minutes } from "@agboss/core/units";
 import { Application, Budget, BudgetPeriod, BudgetScope, type BudgetHandler } from "@agboss/core";
 import { usd, type Usd } from "@agboss/core/units";
 import { OfferWorkflow } from "./workflows/offer-negotiation.workflow.js";
@@ -338,11 +351,23 @@ export class OwTenantBudget implements BudgetHandler { maxSpend(): Usd { return 
 @Budget({ name: "ow-exec-budget", scope: BudgetScope.Execution })
 export class OwExecBudget implements BudgetHandler { maxSpend(): Usd { return usd(0.5); } }
 
+@ModelProvider({
+  name: "ow-model-provider",
+  driver: OpenRouterDriver({ apiKey: secret("OPENROUTER_API_KEY") }),
+  timeout: minutes(2),
+  maxStreamDuration: minutes(5),
+  cost: ModelCost.fromResponse(),
+})
+export class OwModelProvider {}
+
 @Application({
   name: "offer-application",
   version: "1.0.0",
+  defaults: { models: { maxTokens: 4096 } },
   workflows: [OfferWorkflow],
   budgets: [OwAppBudget, OwTenantBudget, OwExecBudget],
+  modelProvider: OwModelProvider,
+  providers: [OwModelProvider],
 })
 export class OfferApplication {}
 ```
@@ -404,7 +429,7 @@ Every `@Workflow` class name ends with `Workflow` and its `name` option ends wit
 | `historyTtl` | `Milliseconds \| Ttl` | Yes | How long the history of the workflow's finished executions is kept: a duration (`days(90)`), `Ttl.Forever` (never swept) or `Ttl.None` (no history is kept). Left out: `[limits.history-ttl-required]`. |
 | `flow` | `readonly FlowPath[]` | Yes | List of paths starting with `onStart()`, `onAgent()`, `onRouter()`, `onAction()`, `onWorkflow()` or `onExternalTask()`. |
 | `executionLimits` | `WorkflowExecutionLimits` | No | `{ maxSteps, maxDepth, maxPathDepth, maxConcurrency }`. `maxSteps`: agent, router, action and external-task visits per execution; `maxDepth`: nesting depth of child workflows and `() => Self` recursion (soft stop omitting the recursion option at `depth === maxDepth` for model launches; throws `LimitError.Depth` for deterministic launches); `maxConcurrency`: concurrent executions across the root workflow and all child/recursive subtrees. The flat `maxSteps`, `maxDepth` and `maxConcurrentExecutions` of 0.1.0 are gone. |
-| `defaults` | `WorkflowDefaults` | No | Workflow-level defaults for `models`, `router`, `guardrail`, `tools` and `files`. |
+| `defaults` | `WorkflowDefaults` | No | Workflow-level defaults for `models` (`maxTokens`, `reasoning`, …), `router`, `guardrail`, `tools`, `actions` and `files`. `defaults.actions.timeout` bounds every action and code step (a code `@Router`, `@Arbiter`, `@Judge`, a code guardrail, `@ChannelSelector`, the async hooks of a pause target) of the workflow that sets no `timeout` of its own, `defaults.models.maxTokens` the output of every model use that sets none; the application's `defaults` apply under them. No value anywhere is `[limits.timeout-required]` / `[limits.max-tokens-required]`. |
 | `modelProvider` | `Class` | No | The `@ModelProvider` of every model of this workflow that names none (the application's is the next level of the cascade). |
 | `memory` | `Class` | No | The [`@Memory`](/reference/memory/) of the workflow's agents and routers: its window, summaries and `ttl`. A workflow without one is stateless. |
 | `budget` | `Class` | No | A `@Budget` attached to this workflow (found without listing it in the application); workflows sharing one budget share one cap. |

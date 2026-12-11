@@ -56,6 +56,8 @@ export class SupportExecutionContext extends ExecutionContext {
 @Tool({
   name: "issue_credit",
   description: "Issues a tenant-scoped credit using ExecutionContext idempotencyKey",
+  effect: "at-least-once",
+  reason: "a repeated call is harmless in this example",
   input: CreditRequestDto,
   output: CreditReceiptDto,
   deps: [SupportExecutionContext, SupportTenantContext],
@@ -141,4 +143,4 @@ When an execution starts with `tenant: { tenantId: "acme" }` and `ownerId: "user
 
 ## The tenant gate
 
-When the application declares a `tenantContext`, the tenant is never silently `"default"`: the point calls of `App` (`resume`, `cancel`, `stop`, `pause`, `unpause`, `extendPause`, `reassignPause`, `getExecution`) take `{ tenantId }` as a required options argument in their types, a listing (`listExecutions`) takes one `tenantId` or `allTenants: true`, never both, and a call that needs a tenant and names none is rejected at its entry with `ValidationError.TenantRequired` (`validation.tenant-required`) before any store is read. An application without a `tenantContext` keeps the tenant optional (`"default"`).
+When the application declares a `tenantContext`, the tenant is never silently `"default"`: the point calls of `App` (`resume`, `cancel`, `stop`, `pause`, `unpause`, `setPauseTimeout`, `reassignPause`, `getExecution`) take `{ tenantId }` as a required options argument in their types, a listing (`listExecutions`) takes one `tenantId` or `allTenants: true`, never both, and a call that needs a tenant and names none is rejected at its entry with `ValidationError.TenantRequired` (`validation.tenant-required`) before any store is read. An application without a `tenantContext` keeps the tenant optional (`"default"`).

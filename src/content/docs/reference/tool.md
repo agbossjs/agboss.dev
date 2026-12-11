@@ -1,6 +1,6 @@
 ---
 title: "@Tool"
-description: Complete API reference for @Tool in AGBoss — execute(input), @ToolApproval pause targets, ExecutionContext, SpendRecorder, and testUnit().
+description: Complete API reference for @Tool in AGBoss — effect, execute(input), @ToolApproval pause targets, ExecutionContext, SpendRecorder, and testUnit().
 ---
 
 The `@Tool` class decorator (`tools/*.tool.ts`) defines a typed capability that an `@Agent` can invoke during its tool-calling loop, or that your own code calls through its service. Every `@Tool` declares its input and output DTO classes from `@agboss/core/dto` and has an `execute(input)` method — sync or async, no `implements` needed: the decorator checks the method against the DTOs on its line. A tool that needs a person's approval names an approval target (`@Tool({ approval })`). `@BindTool` and the 0.1.0 `run(input)` method are gone, and so is `@McpTool`: a tool that reaches an MCP server lists the `@McpServer` class in its `deps` and calls it ([`@McpServer`](/reference/mcp/)).
@@ -37,6 +37,8 @@ import { PaymentsService } from "../services/payments.service.js";
 @Tool({
   name: "refund_card_payment",
   description: "Issues a card refund for an order after approval. Call it only after verifying the order ID and exact amount in cents.",
+  effect: "at-least-once",
+  reason: "the gateway drops a repeated refund that carries the same idempotency key, so a repeat after a takeover costs nothing",
   input: RefundInputDto,
   output: RefundOutputDto,
   approval: RefundToolApproval, // the target, never the channel: a person answers before every call runs
@@ -152,15 +154,29 @@ it("executes RefundCardPaymentTool with a fake PaymentsService", async () => {
 | :--- | :--- | :--- | :--- |
 | `name` | `string` | Yes | Snake_case or kebab-case tool name exposed to the model (`"refund_card"`); it keeps the model API's character and length rules (`[tool.name-invalid]`, `[tool.name-too-long]`) and needs no `-tool` suffix. |
 | `description` | `string` | Yes | Concise description telling the model what the tool does and when to call it. The 0.1.0 `prompt` / `promptUrls` of a tool are gone: put the usage instructions here. |
+| `effect` | `"read-only" \| "idempotent" \| "at-least-once"` | Yes | What a repeat of the call does ([below](#what-does-effect-say-about-a-tool)). A tool that says nothing does not compile (`[effect.undeclared]` in a JavaScript project). |
+| `reason` | `string` | With `"at-least-once"` | Why a repeat is accepted, in words `agboss describe` prints; blank is `[effect.reason-required]`. |
 | `input` | `DtoClass` | Yes | DTO class (`@agboss/core/dto`) validating the tool's input arguments and generating its JSON Schema. |
 | `output` | `DtoClass` | Yes | DTO class validating the plain object returned by `execute(input)`. |
 | `deps` | `readonly Token[]` | No | Constructor dependencies (`ExecutionContext`, `SpendRecorder`, `Idempotency`, an `@McpServer`, `@Injectable` services) verified against constructor parameters. |
 | `approval` | `Class` | No | A [`@ToolApproval`](/reference/pause-target/) target whose `input` is this tool's input: before every call a pause is opened and the call runs once it is approved (`channel` is gone; `[channel.wrong-tool]` for a target of another input). |
-| `readOnly` | `boolean` | No | Declares that the tool has no side effects, so an A2A `message` skill may reach it. |
 | `toolInterceptors` | `readonly Class[]` | No | [`@ToolInterceptor`](/reference/tool-interceptor/) classes attached directly to this tool. |
 | `excludeToolInterceptors` | `readonly Class[]` | No | Inherited application, workflow, or agent `@ToolInterceptor` classes exempted for this tool. |
 | `timeout` | `Milliseconds` | No | Per-call timeout (`seconds(15)`); defaults to `seconds(30)` and aborts `executionContext.signal` when exceeded. |
+| `maxModelCalls` | `number` | When the tool injects `DecisionModel` | Whole number from 1: the model calls one tool call may make. Left out it is `[limits.max-model-calls-required]`; the call past the limit throws `LimitError.Agent` before any request is made. |
 | `maxResultSize` | `Bytes` | No | Maximum UTF-8 result size (`kilobytes(256)`) shown to the model before truncation (`kilobytes(128)` by default). |
+
+## What does `effect` say about a tool?
+
+`@Tool({ readOnly })` of 0.1.1 is removed. Every tool now states what a repeat of its call does — after a takeover by another instance, or after a timeout, the same call can run again — and `agboss check` verifies the statement against what the class reaches through `deps`:
+
+| `effect` | Meaning | What `agboss check` verifies |
+| :--- | :--- | :--- |
+| `"read-only"` | The call changes nothing outside the run. Only such tools may be reached by an agent of a direct-reply A2A skill (`[a2a.message-skill-tool]`). | Nothing it reaches writes: `[effect.read-only-reaches-write]`. At run time a write in a read-only step throws `IdempotencyError.UnprotectedWrite` before the service runs. |
+| `"idempotent"` | Every write goes through `Idempotency` (`runOnce`, `sendOnce`) or a mesh `@A2AAgent`, so a repeat does nothing twice. | A write that reaches none of them is `[effect.idempotent-unprotected]`; one outside the callback of its kind is `[effect.unprotected-write]`. |
+| `"at-least-once"` with a `reason` | A repeat is possible and its author accepts it ("a duplicate notice is acceptable"). | A blank reason is `[effect.reason-required]`; the reason is printed by `agboss describe`. |
+
+A value outside the three is `[effect.invalid]`. The statement is checked against what each service, port, token, `@McpServer` or `@A2AAgent` says about itself — their own `effect` is one of `"pure"`, `"reads"`, `"writes-idempotent"`, `"writes-db"` or `"writes-external"` ([`@Injectable`](/reference/injectable/)). The same option, with the same three values, is on [`@Action`](/reference/action/). The full rules are in the [Tools wiki page](https://github.com/agbossjs/agboss/wiki/Tools).
 
 ## What related entities work with `@Tool`?
 

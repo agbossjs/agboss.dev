@@ -1,35 +1,37 @@
 ---
 title: Changelog & Release Notes
-description: Release history, architectural milestones, and npm package versioning (@agboss/core and @agboss/cli) for the AGBoss TypeScript agent framework.
+description: Release history, architectural milestones, and npm package versioning (@agboss/core, @agboss/cli, @agboss/langfuse, @agboss/postgres, @agboss/mongodb, @agboss/redis) for AGBoss, HarnessDSL for agent harnesses.
 ---
 
 This page tracks releases and architectural milestones of the AGBoss framework. Every code snippet in the AGBoss documentation is compiled and verified against the current public package exports by `check:docs` in CI.
 
-## What is in AGBoss `v0.1.1` (Latest Release)
+## What is in AGBoss `v0.1.2` (Latest Release)
 
-> **Release status:** `@agboss/core@0.1.1` and `@agboss/cli@0.1.1` are published on the public npm registry (`registry.npmjs.org`) under the `latest` dist-tag.
+> **Release status:** all six packages — `@agboss/core`, `@agboss/cli`, `@agboss/langfuse`, `@agboss/postgres`, `@agboss/mongodb` and `@agboss/redis` — are published at `0.1.2` on the public npm registry (`registry.npmjs.org`) under the `latest` dist-tag.
 
-AGBoss is organized as two Apache 2.0 packages — `@agboss/core` (the core runtime, decorators, **HarnessDSL (`HDSL`)** flow syntax, SQLite stores, testing harness, and bundled coding-agent skills) and `@agboss/cli` (the `agboss` / `agb` CLI). Key capabilities in `v0.1.1` include:
+AGBoss is organized as six Apache 2.0 packages — `@agboss/core` (the core runtime, decorators, **HarnessDSL (`HDSL`)** flow syntax, SQLite stores, testing harness, and bundled coding-agent skills), `@agboss/cli` (the `agboss` CLI), `@agboss/langfuse` (Langfuse tracing) and the stores `@agboss/postgres`, `@agboss/mongodb` and `@agboss/redis`. Key capabilities in `v0.1.2` include:
 
-`0.1.1` is a **hard break** from `0.1.0`: the public API was reworked end to end, with no compatibility layer and no deprecation aliases. Read [What's new in 0.1.1](/upgrading-to-0-1-1/) for the removed names, their replacements and the migration order.
+`0.1.2` is a **breaking release** (before 1.0 a minor release may break the API): there is no compatibility layer and no deprecation alias. Read [What's new in 0.1.2](/upgrading-to-0-1-2/) for the removed names, their replacements and the migration order. The entry-by-entry history is the [Wiki's Changelog](https://github.com/agbossjs/agboss/wiki/Changelog), and the summary of each release is [`CHANGELOG.md`](https://github.com/agbossjs/agboss/blob/main/CHANGELOG.md) in the repository.
 
-| Area | What `0.1.1` ships |
+| Area | What `0.1.2` ships |
 | :--- | :--- |
-| **HarnessDSL flow forms** | Sources `onStart` / `onAgent` / `onRouter` / `onAction` / `onWorkflow` / `onExternalTask`; steps `.toAgent` / `.toRouter` / `.toAction` / `.toWorkflow` / `.toExternalTask` / `.toFinish`; a router's `.onRoute(subPath)`; `.toOneOf([…])`; `.inParallel([…])` and `.forEachItem(step, { takeFirst, maxConcurrency })` closed by `.join()`; `.arbitratedBy(Arbiter)`, `.joinQuorum` and `.joinQuorumGroups`; `.toWorkflow(() => Self)` recursion. `start`, `route`, `caseOf`, `.returns`, `{ about }`, `ThisWorkflow` and `toParallel*` are gone |
-| **Data and provenance** | Tracked DTOs: a tracked input field is the DTO itself, with `Metadata.createdBy`, `historyOf(Dto, { maxPrevious })` and `OutdatedReason`; plain DTO literals in tests; DTO decorators `@Bool`, `@Float`, `@List`, `@Enum`, `@IsoDate`, `@File`, `@KeyText`; `listOf(A, B)` is variadic |
-| **Prompts, limits and models** | `PromptSource` (`./file.md` or `inline()`), required `historyTtl`, `executionLimits` on workflows, applications and agents, and explicit driver-based `@ModelProvider` (`OpenRouterDriver`, `OpenAiCompatibleDriver`, `DecisionsDriver`, or a transport class) with a required `timeout`; there are no built-in providers |
-| **Storage** | `@DatabaseStorage`, `@ClusterStorage` and `@ObjectStorage` with drivers (`SqliteDriver` built in; Postgres, MongoDB, Redis and S3 as store packages), required `auditLogTtl` and `ledgerEntriesTtl`, `agboss migrate db` |
-| **Pauses and execution control** | `@ToolApproval` and `@ExternalTask` targets with `PauseRespondent`, `@Channel({ target, ttl })`, `@ChannelInterpreter`, `@ChannelSelector`, `@ChannelListener`; `app.stop`, `app.pause`, `app.unpause`, `app.extendPause`, `app.reassignPause`, `app.listPauses`, `app.getExecution`, `app.listExecutions`; cancel and stop are outcomes; hard cancel fence; the tenant gate |
-| **Surfaces and federation** | `@McpEndpoint` with `connectMcpStdio` / `connectMcp` / `mcpHttpListener`, `@A2AEndpoint` on the A2A v1.0 wire, `@HttpAuthenticator`, `@Mesh`, `@A2AAgent` with `costPerCall` |
-| **Testing and evaluation** | `testUnit` for every unit runner with `services: [Fake]`, `testWith`, `mockModel`; judges read `output`; `@EvalSuite` with `judges`; profiles as `src/config/<name>.config.ts`; `agboss executions export` |
-| **Other** | `@Memory` replaces `@Compaction`; `DecisionModel`; `Idempotency` (`runOnce`, `sendOnce`); `@Observer` with per-hook methods; PII verbs `mask` / `tokenize` / `block`; `RagSource` with `RagScope` |
+| **Declared effects** | `effect` (`"read-only"`, `"idempotent"`, `"at-least-once"` with a `reason`) on every `@Tool` and `@Action`; services, ports, tokens, `@McpServer` and `@A2AAgent` declare what they do (`"pure"`, `"reads"`, `"writes-idempotent"`, `"writes-db"`, `"writes-external"`); `agboss check` verifies the statement against what a class reaches, and the runtime refuses an unprotected write before the service runs |
+| **Bounded steps and models** | a wall-clock `timeout` for every action and code step from the cascade (`StepError.CodeTimeout`); `maxTokens` and bounded thinking (`Reasoning.on({ budget })`, or `Reasoning.on({ effort })` where `maxTokens` bounds completion and thinking together) on every model call; `maxModelCalls` for a component that asks its own model; `maxStreamDuration` for a streamed answer; `JudgeChatModel` / `JudgeDecisionModel` and `ArbiterChatModel` / `ArbiterDecisionModel` checked at assembly |
+| **Three layers of checks** | `agboss check` is the language; `agboss check --against` is compatibility with earlier `describe --json` snapshots; `agboss gate check` and `agboss gate run <trigger>` are the project gate over `gates.yaml`; one exit-code table tells CI which layer failed |
+| **Builds and deployments** | `agboss build` writes a manifest that start verifies; a paused or recovering execution crosses a deployment when its state is provably compatible; an execution the framework cannot continue is held, not failed (`app.listHeld`, `app.liftHold`, `app.cancelHeld`); `@Application({ deployment })` |
+| **Evaluation** | `@EvalSuite` with a timestamp-free baseline, cohorts and Pareto budgets; the Judge Gate for model judges; an approval ledger signed by a person; an attested replay cache for pull requests; `agboss eval plan`, `status`, `coverage`, `mine-traces`, `seed`, `variants`, `calibrate`; the turn-by-turn scorer, goldens and `compare` are gone |
+| **Privacy** | `app.eraseData` by tenant, owner or thread; actor anonymisation; a checkpoint sealed at rest under the PII key; an application's SQLite file is private by default |
+| **Testing** | `testAgent(Agent)` through the agent's real visit, `testUnit(Rag, { documents })` and `toMatchRetrieval`, `agboss generate` draft tests, headless `agboss run --pause`; mutation testing runs on a schedule, not in a pull request |
+| **For coding agents** | `agboss help --json`, errors in data, `agboss describe` with the effects and allowances of every component, and the bundled skills `agboss`, `agboss-pipeline` and `agboss-evolve` |
+| **Packages** | `@agboss/langfuse`, `@agboss/postgres`, `@agboss/mongodb` and `@agboss/redis` are released with the core at `0.1.2` |
 
 ## Package naming and version history
 
-AGBoss publishes the official scoped [`@agboss/core`](https://www.npmjs.com/package/@agboss/core) and [`@agboss/cli`](https://www.npmjs.com/package/@agboss/cli) packages under the `agboss` npm organization on `registry.npmjs.org`:
+AGBoss publishes the official scoped [`@agboss/core`](https://www.npmjs.com/package/@agboss/core), [`@agboss/cli`](https://www.npmjs.com/package/@agboss/cli), [`@agboss/langfuse`](https://www.npmjs.com/package/@agboss/langfuse), [`@agboss/postgres`](https://www.npmjs.com/package/@agboss/postgres), [`@agboss/mongodb`](https://www.npmjs.com/package/@agboss/mongodb) and [`@agboss/redis`](https://www.npmjs.com/package/@agboss/redis) packages under the `agboss` npm organization on `registry.npmjs.org`:
 
-- **`0.1.1` (Latest Published Release):** The API rework of `@agboss/core` and `@agboss/cli` on `registry.npmjs.org`, a hard break from `0.1.0` with no compatibility layer; see [What's new in 0.1.1](/upgrading-to-0-1-1/).
-- **`0.0.1` (Historical npm Placeholder):** Initial package-name reservation published during repository setup; superseded by `0.1.0` and `0.1.1`.
-- **`0.1.0` (Previous Release):** First public release of the framework and the CLI; its API is not supported by `0.1.1`.
+- **`0.1.2` (Latest Published Release):** Declared effects, bounded steps and models, a build manifest, the signed eval loop and resume across a deployment, for all six packages on `registry.npmjs.org`; a breaking release with no compatibility layer; see [What's new in 0.1.2](/upgrading-to-0-1-2/).
+- **`0.0.1` (Historical npm Placeholder):** Initial package-name reservation published during repository setup; superseded by `0.1.0`, `0.1.1` and `0.1.2`.
+- **`0.1.1` (Previous Release):** The API rework of `@agboss/core` and `@agboss/cli`, a hard break from `0.1.0` with no compatibility layer; its docs are archived at [/0.1.1/](/0.1.1/).
+- **`0.1.0` (First Release):** First public release of the framework and the CLI; its API is not supported by `0.1.2`; its docs are archived at [/0.1.0/](/0.1.0/).
 
 When upgrading from earlier pre-release layouts that imported deprecated subpath entry points such as `@agboss/core/graph` or `@agboss/core/memory`, run `npx agboss migrate imports` to rewrite imports to the canonical entry points (`@agboss/core`, `@agboss/core/dto`, `@agboss/core/models`, `@agboss/core/units`, `@agboss/core/rag`, `@agboss/core/mcp`, `@agboss/core/a2a`, `@agboss/core/testing`, `@agboss/core/eval`, `@agboss/core/eslint`).

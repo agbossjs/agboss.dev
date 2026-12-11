@@ -22,6 +22,7 @@ import {
 } from "@agboss/core";
 
 @Injectable({
+  effect: "pure", // it touches nothing outside the process
   deps: [ApplicationContext, ExecutionContext, Clock, Logger],
 })
 export class JobIndexService implements OnInit, OnStart, OnStop, OnDestroy {
@@ -94,6 +95,7 @@ export class JobSearchOutputDto {
 @Tool({
   name: "search_jobs",
   description: "Queries the warmed JobIndexService",
+  effect: "read-only",
   input: JobSearchInputDto,
   output: JobSearchOutputDto,
   deps: [JobIndexService],
@@ -117,6 +119,7 @@ import { minutes } from "@agboss/core/units";
   description: "OpenRouter for the job scout",
   driver: OpenRouterDriver({ apiKey: secret("OPENROUTER_API_KEY") }),
   timeout: minutes(2),
+  maxStreamDuration: minutes(5),
   cost: ModelCost.fromResponse(),
 })
 export class JobScoutModelProvider {}
@@ -145,6 +148,7 @@ export class JsExecBudget implements BudgetHandler { maxSpend(): Usd { return us
 @Application({
   name: "job-scout-application",
   version: "1.0.0",
+  defaults: { models: { maxTokens: 4096 } },
   workflows: [JobScoutWorkflow],
   modelProvider: JobScoutModelProvider,
   providers: [JobScoutModelProvider, JobIndexService],
@@ -216,6 +220,8 @@ export class JobScoutWorkflow {}
 | Option | Type | Required | Description |
 | :--- | :--- | :--- | :--- |
 | `deps` | `readonly Token[]` | No | Ordered list of constructor dependency tokens (`ApplicationContext`, `ExecutionContext`, `TenantContext`, `Clock`, `Logger`, `Idempotency`, `DecisionModel`, a `defineEnv` dictionary, or other `@Injectable` classes) verified against constructor parameters by TypeScript. |
+| `effect` | `"pure" \| "reads" \| "writes-idempotent" \| "writes-db" \| "writes-external"` | When it holds a client or does I/O | What the service does to the world, stated once where the client is held. `agboss check` verifies each `@Tool` and `@Action` against it: a `"read-only"` step over a writing service is `[effect.read-only-reaches-write]`, an `"idempotent"` step must reach a `writes-db` service inside `Idempotency.runOnce` and a `writes-external` one inside `sendOnce`. A service that holds a client and says nothing is `[effect.service-undeclared]`. A port (`@Port({ effect })`), an `InjectionToken`, an `@McpServer` and an `@A2AAgent` carry the same statement. |
+| `reason` | `string` | With `"writes-idempotent"` | Why a repeat of the write does no harm (an SQL `UPSERT`, an HTTP `PUT`, a call with the client's own key); printed by `agboss describe`. |
 | `injectAs` | `readonly Class[]` | No | The port(s) this class serves: a dependant that asks for the port gets this class, and a test replaces it by another class naming the same port. |
 
 ## What related entities work with `@Injectable`?
@@ -226,5 +232,6 @@ export class JobScoutWorkflow {}
 | `ExecutionContext`, `TenantContext`, `ApplicationContext` | `"@agboss/core"` | Built-in context classes injectable into any service constructor (`ExecutionContext` reads current step metadata via `AsyncLocalStorage`). |
 | `Clock` & `Logger` | `"@agboss/core"` | Built-in time and PII-redacted structured logging singletons (`Clock` is replaced by `VirtualClock` in `testWith()`). |
 | `InjectionToken<T>` & `provide(TOKEN, value)` | `"@agboss/core"` | Binds non-class configuration values in `@Workflow({ providers })` or `@Application({ providers })`. |
+| `@Port({ effect })` & `@AllowAmbientEffects({ reason })` | `"@agboss/core"` | An abstract port states its effect once for every implementer (an implementation says at least as much, `[effect.port-incompatible]`). A tool or action that does I/O itself is `[effect.ambient-io]` unless it carries `@AllowAmbientEffects` with a reason. See the [Tools wiki page](https://github.com/agbossjs/agboss/wiki/Tools#effect). |
 | `@Observer` | `"@agboss/core"` | A class with a method per execution hook (`onExecutionEnd`, `onToolEnd`, …), optionally limited to `workflows` and `agents`; listed in `@Application({ observers })`. |
 | `services: [FakeClass]` & `mockService(ServiceClass)` | `"@agboss/core/testing"` | Replaces a service with a fake class that `extends` it, or with a spy, in `testWith()` and `testUnit()`. |

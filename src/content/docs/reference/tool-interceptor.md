@@ -47,6 +47,8 @@ export class OrderAclService {
 @Tool({
   name: "get-order-tool",
   description: "Loads an order record by ID",
+  effect: "at-least-once",
+  reason: "the service takes the call's idempotency key, so a repeat is one effect",
   input: OrderInputDto,
   output: OrderRecordDto,
 })

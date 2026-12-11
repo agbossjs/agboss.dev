@@ -104,6 +104,9 @@ export class RoleMatchWorkflow {}
 
 <!--
 ```ts file=src/role-match.application.ts
+import { secret } from "@agboss/core";
+import { ModelCost, ModelProvider, OpenRouterDriver } from "@agboss/core/models";
+import { minutes } from "@agboss/core/units";
 import { Application, Budget, BudgetPeriod, BudgetScope, type BudgetHandler } from "@agboss/core";
 import { usd, type Usd } from "@agboss/core/units";
 import { RoleMatchWorkflow } from "./workflows/role-match/role-match.workflow.js";
@@ -115,11 +118,23 @@ export class RmTenantBudget implements BudgetHandler { maxSpend(): Usd { return 
 @Budget({ name: "rm-exec-budget", scope: BudgetScope.Execution })
 export class RmExecBudget implements BudgetHandler { maxSpend(): Usd { return usd(0.5); } }
 
+@ModelProvider({
+  name: "rm-model-provider",
+  driver: OpenRouterDriver({ apiKey: secret("OPENROUTER_API_KEY") }),
+  timeout: minutes(2),
+  maxStreamDuration: minutes(5),
+  cost: ModelCost.fromResponse(),
+})
+export class RmModelProvider {}
+
 @Application({
   name: "role-match-application",
   version: "1.0.0",
+  defaults: { models: { maxTokens: 4096 } },
   workflows: [RoleMatchWorkflow],
   budgets: [RmAppBudget, RmTenantBudget, RmExecBudget],
+  modelProvider: RmModelProvider,
+  providers: [RmModelProvider],
 })
 export class RoleMatchApplication {}
 ```

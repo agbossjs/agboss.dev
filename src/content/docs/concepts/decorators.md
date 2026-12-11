@@ -76,6 +76,8 @@ export class OrderExecutionBudget implements BudgetHandler {
 @Tool({
   name: "lookup_order",
   description: "Looks up an order summary by ID",
+  effect: "at-least-once",
+  reason: "the service takes the call's idempotency key, so a repeat is one effect",
   input: OrderLookupInput,
   output: OrderSummaryOutput,
   deps: [ExecutionContext],

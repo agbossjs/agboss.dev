@@ -48,7 +48,7 @@ import {
 import { Rag, RagScope, RagSource, type RagRetrieval, type RagRetrieveOptions } from "@agboss/core/rag";
 import { Text } from "@agboss/core/dto";
 import { ModelCost, ModelProvider, OpenAiCompatibleDriver } from "@agboss/core/models";
-import { seconds } from "@agboss/core/units";
+import { minutes, seconds } from "@agboss/core/units";
 
 export class JobQueryDto {
   @Text({ prompt: "Search query for indexed jobs" })
@@ -129,6 +129,7 @@ export class CustomVectorDocsRag extends RagSource {
   driver: OpenAiCompatibleDriver({ baseUrl: "http://localhost:8000/v1" }),
   model: "local/qwen-32b",
   timeout: seconds(60),
+  maxStreamDuration: minutes(5),
   cost: ModelCost.fromPrices({
     "local/qwen-32b": {
       inputPerMillion: usd(0.1),
@@ -141,6 +142,7 @@ export class LocalVllmModelProvider {}
 @Tool({
   name: "search_jobs",
   description: "Searches indexed jobs using a warmed connection pool",
+  effect: "read-only",
   input: JobQueryDto,
   output: JobQueryDto,
   deps: [ConnectionPool, ExecutionContext],

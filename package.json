@@ -1,7 +1,7 @@
 {
   "name": "agboss.dev",
   "type": "module",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "scripts": {
     "dev": "astro dev",
     "start": "astro dev",
@@ -12,7 +12,7 @@
     "release:mode": "node scripts/set-release-mode.mjs",
     "verify:release-meta": "node scripts/verify-release-meta.mjs",
     "test:release-meta": "node --test scripts/verify-release-meta.test.mjs",
-    "check:docs": "node ${AGBOSS_REPO_DIR:-../agboss}/scripts/check-docs.mjs --no-cli-sources --docs $(find src/content/docs -path src/content/docs/0.1.0 -prune -o -type f \\( -name '*.md' -o -name '*.mdx' \\) -print | paste -sd, -)"
+    "check:docs": "node ${AGBOSS_REPO_DIR:-../agboss}/scripts/check-docs.mjs --no-cli-sources --docs $(find src/content/docs \\( -path src/content/docs/0.1.0 -o -path src/content/docs/0.1.1 \\) -prune -o -type f \\( -name '*.md' -o -name '*.mdx' \\) -print | paste -sd, -)"
   },
   "dependencies": {
     "@astrojs/starlight": "^0.42.6",

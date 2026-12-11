@@ -12,6 +12,9 @@ Only **finished** executions enter thread memory (each formatted as `start <star
 What a thread remembers is declared as a dedicated [`@Memory`](/reference/memory/) class — a window (`uncompactedTurns`), a `ttl`, and either a `compaction` strategy (`CompactionStrategy.SummaryQueue` or `CompactionStrategy.SingleSummary`) or a `compact()` method of your own — and bound via `memory` on `@Workflow`, `@Agent` or a model `@Router` (the lowest level that sets one wins; `NoMemory` sees no earlier turn). A compaction summarizes every turn older than the smallest `uncompactedTurns` among the agents and routers that share it, so no reader ever loses a turn:
 
 <!-- snippet-context
+import { secret } from "@agboss/core";
+import { ModelCost, ModelProvider, OpenRouterDriver } from "@agboss/core/models";
+import { minutes } from "@agboss/core/units";
 import {
   Application,
   Budget,
@@ -30,11 +33,23 @@ export class SupportTenantBudget implements BudgetHandler { maxSpend(): Usd { re
 @Budget({ name: "support-exec-budget", scope: BudgetScope.Execution })
 export class SupportExecBudget implements BudgetHandler { maxSpend(): Usd { return usd(0.5); } }
 
+@ModelProvider({
+  name: "support-model-provider",
+  driver: OpenRouterDriver({ apiKey: secret("OPENROUTER_API_KEY") }),
+  timeout: minutes(2),
+  maxStreamDuration: minutes(5),
+  cost: ModelCost.fromResponse(),
+})
+export class SupportModelProvider {}
+
 @Application({
   name: "support-application",
   version: "1.0.0",
+  defaults: { models: { maxTokens: 4096 } },
   workflows: [CompactingSupportWorkflow],
   budgets: [SupportAppBudget, SupportTenantBudget, SupportExecBudget],
+  modelProvider: SupportModelProvider,
+  providers: [SupportModelProvider],
 })
 export class SupportApplication {}
 -->
@@ -45,7 +60,6 @@ import {
   ExecutionContext,
   Injectable,
   Memory,
-  TokenLimit,
   Workflow,
   WorkflowFinish,
   WorkflowStart,
@@ -68,7 +82,7 @@ import { days } from "@agboss/core/units";
     strategy: CompactionStrategy.SummaryQueue,
     model: "moonshotai/kimi-k2.6",
     summaryQueueLength: 3,
-    summaryMaxTokens: TokenLimit.ModelMax,
+    summaryMaxTokens: 800, // the summarising call's output ceiling; left out, defaults.models.maxTokens applies
   },
 })
 export class SupportThreadMemory {}
@@ -194,6 +208,10 @@ test("retains thread turns and invokes custom compaction when turns age out", as
 | `CompactionStrategy.SummaryQueue` | `@Memory({ compaction: { strategy } })` | Writes a new self-contained summary every `turnsBetweenCompactions` turns and retains the latest `summaryQueueLength` summaries in FIFO order. |
 | `CompactionStrategy.SingleSummary` | `@Memory({ compaction: { strategy } })` | Maintains a single rolling summary rewritten from the previous summary plus the newly aged-out turns. |
 | `compact(input: CompactionInput)` | method of a `@Memory` class | Writes the summaries in code, with full DI (`deps: [...]`) and automatic PII masking/unmasking; together with `compaction` it is `[memory.conflicting-compaction]`. A memory with neither keeps the window only. |
-| `summaryMaxTokens` | `@Memory({ compaction })` | Maximum tokens for each summary generation call (`number` or `TokenLimit.ModelMax`). If a summary is cut at the limit, AGBoss retries once asking for a shorter summary before throwing `StepError.Memory` — never a cut summary. |
+| `summaryMaxTokens` | `@Memory({ compaction })` | Maximum tokens for each summary generation call (a whole number from 1; left out, `defaults.models.maxTokens` of the workflow or application applies, and none is `[limits.max-tokens-required]`). If a summary is cut at the limit, AGBoss retries once asking for a shorter summary before throwing `StepError.Memory` — never a cut summary. |
 
 A compaction runs lazily, before a new execution's first read of its thread, never after a turn; it is observable (`onCompactionStart` / `onCompactionEnd`, `result.compacted`) and its spend is `memory:<name>`. The memory's model reads the turns through the application's and the workflow's PII policies (masked). In a test the summary is scripted — `mockModel(SupportThreadMemory).thenReturn(replyWith("…"))` — and `testUnit(Memory)` runs one compaction on its own.
+
+## How is a thread's memory erased?
+
+Turns and summaries are personal data of the thread's owner. A request to erase a person is not a `ttl`: `app.eraseData({ tenantId, ownerId })` (or one `threadId`) and `agboss erase owner` / `agboss erase thread` block new starts for the keys, cancel the live executions of the scope, then delete the threads, their turns and summaries in every store behind a fence that cannot be undone, and return one report of what was erased and what is out of reach. The full procedure is in the [Erasure wiki page](https://github.com/agbossjs/agboss/wiki/Erasure).

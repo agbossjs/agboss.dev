@@ -1,6 +1,6 @@
 ---
 title: Roadmap
-description: "The AGBoss roadmap — HarnessDSL 0.1.0 and 0.1.1 shipped (many instances, every guarantee proven), 0.1.2 next: harnesses that evolve with their task, then a written language specification."
+description: "The AGBoss roadmap — HarnessDSL 0.1.0, 0.1.1 and 0.1.2 shipped (many instances, every guarantee proven, harnesses that evolve with their task), next: a written language specification."
 template: splash
 ---
 
@@ -28,7 +28,7 @@ template: splash
 <li>Every decorator, the Path Scope flow, every store contract and integration</li>
 <li>Offline workflow testing, unit runners, trajectory matchers, <code>@EvalSuite</code> (<code>pass@k</code> / <code>pass^k</code>, Cohen&apos;s &kappa;) and FinOps budgets</li>
 <li>Run anywhere: your cloud, your Kubernetes cluster, on SQLite, PostgreSQL, MongoDB or Redis</li>
-<li>Offline-bundled AI coding skills (<code>AGENTS.md</code>, <code>CLAUDE.md</code> and <code>.claude/skills/agboss/</code>)</li>
+<li>Offline-bundled AI coding skills (<code>AGENTS.md</code>, <code>CLAUDE.md</code> and <code>.agents/skills/</code>)</li>
 </ul>
 <p class="agp-plan-note">Take it, run it, change it. No vendor lock-in and nothing to pay.</p>
 </div>
@@ -65,13 +65,15 @@ template: splash
 </div>
 </div>
 </li>
-<li class="agp-phase is-now">
+<li class="agp-phase is-done">
 <div class="agp-phase-mark"></div>
 <div class="agp-phase-body">
-<p class="agp-phase-label">Now · 0.1.2</p>
+<p class="agp-phase-label">Shipped · 0.1.2</p>
 <h3>Built to evolve: harnesses that change with their task and keep their guarantees</h3>
-<p class="agp-phase-goal">A harness lives for years and changes with the task it serves. 0.1.2 makes every node testable on its own, turns production traces into test cases, and tells an intended change from a regression — so a graph can grow without silently losing what it already did right.</p>
-<ul class="agp-phase-items"><li><strong><a href="https://github.com/agbossjs/agboss/issues/994" target="_blank" rel="noopener">Every element tested, checked by the compiler (#994, #997)</a></strong><span><code>agboss check</code> refuses a project with an agent, router, tool or service that no test covers; <code>agboss generate</code> writes the draft test with the component.</span></li>
+<p class="agp-phase-goal">A harness lives for years and changes with the task it serves. 0.1.2 makes every tool, step and model call declare and bound what it does, makes every node testable on its own, turns production traces into test cases, and tells an intended change from a regression — so a graph can grow without silently losing what it already did right.</p>
+<ul class="agp-phase-items"><li><strong><a href="/upgrading-to-0-1-2/">Declared effects and bounds (#1459, #1462)</a></strong><span>Every <code>@Tool</code> and <code>@Action</code> says what a repeat does with <code>effect</code>, every step has a timeout and every model call a token ceiling, and <code>agboss check</code> verifies each statement against what the class reaches.</span></li>
+<li><strong><a href="https://github.com/agbossjs/agboss/wiki/ADR-0042-A-build-is-a-manifest-that-start-verifies">Builds, deployments and holds (#1461, #1465)</a></strong><span>A build manifest that start verifies, resume across a deployment proven between two snapshots, and a held tree instead of a failed one.</span></li>
+<li><strong><a href="https://github.com/agbossjs/agboss/issues/994" target="_blank" rel="noopener">Every element tested, checked by the compiler (#994, #997)</a></strong><span><code>agboss check</code> refuses a project with an agent, router, tool or service that no test covers; <code>agboss generate</code> writes the draft test with the component.</span></li>
 <li><strong><a href="https://github.com/agbossjs/agboss/issues/862" target="_blank" rel="noopener">Evaluate one node, not the whole workflow (#862, #867)</a></strong><span>An <code>@EvalSuite</code> on a single agent, router or arbiter, and a node-by-node map of coverage, stability and spend across the graph.</span></li>
 <li><strong><a href="https://github.com/agbossjs/agboss/issues/861" target="_blank" rel="noopener">From production traces to test cases (#861, #865, #1030)</a></strong><span>Kept executions scored by eval checks without running a model again, mined into reviewed cases, and migrated when the graph's topology changes (#1031).</span></li>
 <li><strong><a href="https://github.com/agbossjs/agboss/issues/1449" target="_blank" rel="noopener">An intended change or a regression? (#1449)</a></strong><span>Approved intent changes, where every expectation came from, and per-case attribution of a failure — so a failing case says whether the task moved or the harness broke.</span></li>
@@ -103,7 +105,7 @@ template: splash
 <li><strong>Event-bus ingress (<code>@agboss/kafka</code>, <code>@agboss/nats</code>, <code>@agboss/sqs</code>, <code>@agboss/pubsub</code>)</strong><span>Consumers paced by <code>maxConcurrentSteps</code>, the mesh envelope carried along, and every message started once.</span></li>
 <li><strong>Ready channels (<code>@agboss/slack</code>, <code>@agboss/teams</code>, <code>@agboss/telegram</code>, <code>@agboss/github</code>)</strong><span>Signed webhooks, approval messages answered with <code>app.resume(&#123; pauseId, reply &#125;)</code>, and messages updated when a pause closes, expires or is reassigned.</span></li>
 <li><strong>Per-tenant PII keys &amp; erasure (<code>@agboss/kms</code>)</strong><span>PII keys per tenant in AWS KMS, GCP KMS, Azure Key Vault or Vault: destroying a tenant's key forgets its data without rewriting history.</span></li>
-<li><strong>Federation registry &amp; CI gates</strong><span>Snapshots published automatically and <code>agboss check &#45;&#45;federation</code> blast-radius checks on every pull request across repositories.</span></li></ul>
+<li><strong>Federation registry &amp; CI gates</strong><span>Snapshots published automatically and <code>agboss check &#45;&#45;against</code> blast-radius checks on every pull request across repositories.</span></li></ul>
 </div>
 </li>
 <li class="agp-phase is-later" id="enterprise">

@@ -1,0 +1,130 @@
+---
+title: Roadmap
+description: "The AGBoss roadmap — HarnessDSL 0.1.0 and 0.1.1 shipped (many instances, every guarantee proven), 0.1.2 next: harnesses that evolve with their task, then a written language specification."
+template: splash
+slug: 0.1.1/roadmap
+---
+
+<div class="agp is-roadmap not-content">
+
+<p class="agp-acronym" id="agp-acronym"><b>A</b>gent <b>G</b>raph <b>B</b>uilder <b>O</b>pen <b>S</b>ource <b>S</b>ystem</p>
+
+<script src="/scripts/acronym.js" is:inline></script>
+
+<section class="agp-section">
+<h2 class="agp-h2">A language for agent harnesses, run in your own infrastructure</h2>
+<div class="agp-manifesto">
+<p>AGBoss is HarnessDSL — a typed language for agent harnesses — with its compiler and its runtime, open source under <a href="https://www.apache.org/licenses/LICENSE-2.0" target="_blank" rel="noopener">Apache 2.0</a>. A harness is written in TypeScript, checked by <code>agboss check</code> before anything runs and compiled to LangGraph inside your own Node.js service. Prompts, checkpoints, traces and budgets stay in your perimeter; there is no hosted platform in the path.</p>
+<p>Models are becoming a commodity; the harness around them is the product, and more and more of it is written by coding agents. A library permits everything they write. A language decides what can be written — and AGBoss backs what it allows with <a href="/0.1.1/guarantees/">eight guarantees</a>, each with its assumptions and the test that breaks it on purpose. <a href="/0.1.1/vision/">Why a language →</a></p>
+</div>
+</section>
+
+<section class="agp-section">
+<h2 class="agp-h2">Free for everyone. Enterprise support for teams that need it.</h2>
+<div class="agp-split">
+<div class="agp-plan">
+<p class="agp-kicker">Open source · <a href="https://www.apache.org/licenses/LICENSE-2.0" target="_blank" rel="noopener">Apache 2.0</a></p>
+<h3>The whole language and runtime</h3>
+<ul>
+<li>Every decorator, the Path Scope flow, every store contract and integration</li>
+<li>Offline workflow testing, unit runners, trajectory matchers, <code>@EvalSuite</code> (<code>pass@k</code> / <code>pass^k</code>, Cohen&apos;s &kappa;) and FinOps budgets</li>
+<li>Run anywhere: your cloud, your Kubernetes cluster, on SQLite, PostgreSQL, MongoDB or Redis</li>
+<li>Offline-bundled AI coding skills (<code>AGENTS.md</code>, <code>CLAUDE.md</code> and <code>.claude/skills/agboss/</code>)</li>
+</ul>
+<p class="agp-plan-note">Take it, run it, change it. No vendor lock-in and nothing to pay.</p>
+</div>
+<div class="agp-plan is-enterprise">
+<p class="agp-kicker">Enterprise <span class="agp-pill">Coming</span></p>
+<h3>Guarantees from the people who build it</h3>
+<ul>
+<li>A dedicated engineering team that answers within an SLA</li>
+<li>Long-term support (LTS) release lines and Day-0 security patches</li>
+<li>Architecture reviews, compliance reports and custom connectors</li>
+<li>Automated codemods and upgrade assistance across major versions</li>
+</ul>
+<p class="agp-plan-note">This is how AGBoss is funded. <a href="/0.1.1/enterprise/">See what's planned →</a></p>
+</div>
+</div>
+</section>
+
+<section class="agp-section">
+<h2 class="agp-h2">Where we are going</h2>
+<p class="agp-sub">No guesswork — every milestone is a set of GitHub issues, and every shipped claim is held by CI.</p>
+<ol class="agp-timeline">
+<li class="agp-phase is-done">
+<div class="agp-phase-mark"></div>
+<div class="agp-phase-body">
+<p class="agp-phase-label">Shipped · 0.1.0 → 0.1.1</p>
+<h3>The language, its compiler, and one application on many instances</h3>
+<p class="agp-phase-goal">0.1.0 gave HarnessDSL its shape: one <code>@Application</code>, the Path Scope flow checked before any model is called, declared undo, budgets, evals and agent-to-agent calls. 0.1.1 runs that application on many instances — and writes down every guarantee with its boundary and the test that proves it.</p>
+<div class="agp-shipped">
+<div class="agp-shipped-row"><p class="agp-phase-group">0.1.1 · Many instances, proven</p><ul class="agp-chips"><li><a href="https://github.com/agbossjs/agboss/issues/471" target="_blank" rel="noopener" title="One lease per execution tree, fenced writes, takeover of a dead holder's work from its last checkpoint, and an audit log of every takeover and hand-over.">Leases, fencing &amp; takeover (#265, #471, #501)</a></li><li><a href="https://github.com/agbossjs/agboss/issues/500" target="_blank" rel="noopener" title="Idempotency.runOnce for a protected write and Idempotency.sendOnce for a call that leaves the system — recorded intents, reconciliation of unknown outcomes, business idempotency keys.">Exactly-once writes &amp; outbound calls (#500, #505, #508)</a></li><li><a href="https://github.com/agbossjs/agboss/issues/909" target="_blank" rel="noopener" title="A cancel is a durable mark that every fencing store reads: no new effect, intent or attempt once it is written.">A cancel is a fence (#909)</a></li><li><a href="https://github.com/agbossjs/agboss/issues/1321" target="_blank" rel="noopener" title="@DatabaseStorage, @ClusterStorage and @ObjectStorage with SQLite, PostgreSQL, MongoDB, Redis, S3 and local-disk drivers.">Storage components: PostgreSQL, MongoDB, Redis, S3 (#1321)</a></li><li><a href="https://github.com/agbossjs/agboss/issues/941" target="_blank" rel="noopener" title="Pause deadlines, reminders and extensions, computed in working time on a @WorkingCalendar.">Pause deadlines &amp; working time (#941, #942, #944)</a></li><li><a href="https://github.com/agbossjs/agboss/wiki/Files-for-models" target="_blank" rel="noopener" title="FileDto fields, file parts over A2A, fetched once under a @FilePolicy, bytes in the object store.">Files for models (#859)</a></li><li><a href="https://github.com/agbossjs/agboss/issues/485" target="_blank" rel="noopener" title="Cluster and instance metrics on an OpenTelemetry meter: queued children, step slots, leases, takeovers, unknown costs.">OpenTelemetry metrics (#485)</a></li><li><a href="/0.1.1/guarantees/" title="P1–P8 with assumptions A1–A19; a fault suite of real processes, an interleaving explorer and mutation testing held at 100 % in CI.">Guarantees P1–P8: fault suite, interleavings, 100 % mutation (#484, #533)</a></li></ul></div>
+<div class="agp-shipped-row"><p class="agp-phase-group">Language &amp; flow</p><ul class="agp-chips"><li><a href="https://github.com/agbossjs/agboss/issues/261" target="_blank" rel="noopener" title="@Application root, one DI container, lifecycle hooks, typed settings through defineEnv.">@Application &amp; lifecycle hooks (#261)</a></li><li><a href="https://github.com/agbossjs/agboss/issues/272" target="_blank" rel="noopener" title="Flow as paths: onStart().toAgent(), .onRoute(), .toOneOf(), and the generated .agboss/types.d.ts.">Path Scope HarnessDSL &amp; .agboss/types.d.ts (#272)</a></li><li><a href="https://github.com/agbossjs/agboss/issues/271" target="_blank" rel="noopener" title="Review loops that never read an outdated value, and historyOf(Dto, { maxPrevious }).">Review loops &amp; historyOf (#271)</a></li><li><a href="https://github.com/agbossjs/agboss/issues/273" target="_blank" rel="noopener" title=".inParallel() and .forEachItem() with takeFirst, maxItems, maxConcurrency, and .join().">Parallel launches &amp; joins (#273)</a></li><li><a href="https://github.com/agbossjs/agboss/issues/279" target="_blank" rel="noopener" title=".joinQuorum() and .joinQuorumGroups() with a deadline and an @Arbiter (.arbitratedBy(Arbiter)).">Quorums &amp; @Arbiter (#279)</a></li><li><a href="https://github.com/agbossjs/agboss/issues/263" target="_blank" rel="noopener" title="Child workflows via .toWorkflow(Child) and direct recursion via toWorkflow(() => Self), with maxDepth and maxConcurrency.">Child workflows &amp; recursion (#263, #264)</a></li><li><a href="https://github.com/agbossjs/agboss/issues/339" target="_blank" rel="noopener" title="compensateWith and committedBy on @Action, [flow.uncompensated-action], and automatic undo, newest first, when a path fails.">Declared undo (#339, #340)</a></li></ul></div>
+<div class="agp-shipped-row"><p class="agp-phase-group">Safety, money &amp; scale</p><ul class="agp-chips"><li><a href="https://github.com/agbossjs/agboss/issues/383" target="_blank" rel="noopener" title="@PiiPolicy with mask(), tokenize() and block(), and code or model @InputGuardrail / @OutputGuardrail.">@PiiPolicy &amp; guardrails (#120, #383)</a></li><li><a href="https://github.com/agbossjs/agboss/issues/384" target="_blank" rel="noopener" title="@ToolInterceptor with @BeforeTool / @AfterTool and ToolCallDecision.allow / .reply / .block.">@ToolInterceptor (#384)</a></li><li><a href="https://github.com/agbossjs/agboss/issues/385" target="_blank" rel="noopener" title="@ModelProvider with a driver (OpenRouter, OpenAI-compatible, Decisions) or a transport of your own; RateLimitPolicy and circuit breakers.">@ModelProvider &amp; transports (#266, #385)</a></li><li><a href="https://github.com/agbossjs/agboss/issues/338" target="_blank" rel="noopener" title="@Budget per execution, tenant and application, in USD and tokens, counted the moment each call is made.">@Budget caps (#261, #338)</a></li><li><a href="https://github.com/agbossjs/agboss/issues/267" target="_blank" rel="noopener" title="@ToolApproval, @ExternalTask, @Channel, @ChannelInterpreter and app.resume({ pauseId, decision | reply }).">Pauses, channels &amp; free-text replies (#267)</a></li><li><a href="https://github.com/agbossjs/agboss/issues/333" target="_blank" rel="noopener" title="ChildPlacement.AnyWorker: children queued and claimed by any instance, recovered from their last checkpoint.">Children on any instance (#333)</a></li><li><a href="https://github.com/agbossjs/agboss/issues/300" target="_blank" rel="noopener" title="@HealthCheck, checkLiveness() and checkReadiness(), and maxConcurrentSteps.">@HealthCheck &amp; Kubernetes probes (#300, #332)</a></li></ul></div>
+<div class="agp-shipped-row"><p class="agp-phase-group">Test, eval &amp; coding agents</p><ul class="agp-chips"><li><a href="https://github.com/agbossjs/agboss/issues/395" target="_blank" rel="noopener" title="testWith and testUnit, models by script, trajectory matchers and VCR cassettes.">testWith, unit runners &amp; cassettes (#395)</a></li><li><a href="https://github.com/agbossjs/agboss/issues/396" target="_blank" rel="noopener" title="@EvalSuite, pass@k and pass^k, --baseline regression gates, judge calibration, --chaos, --metamorphic, and agboss eval ui.">@EvalSuite, pass^k &amp; eval ui (#396, #397)</a></li><li><a href="https://github.com/agbossjs/agboss/issues/305" target="_blank" rel="noopener" title="AGENTS.md + CLAUDE.md, the agboss skill with 13 reference modules (LangGraph migration included), and the @agboss/core/eslint rules.">AI coding skill &amp; ESLint rules (#305, #388)</a></li><li><a href="https://github.com/agbossjs/agboss/issues/268" target="_blank" rel="noopener" title="agboss describe &#45;&#45;json: configHash, promptHash and schemaHash join keys on every component and execution record.">describe &#45;&#45;json &amp; join keys (#268)</a></li><li><a href="/0.1.1/examples/verified-examples/" title="17 standalone examples in agbossjs/agboss-examples, each run offline at $0 in CI, plus the in-repo flow-patterns harness.">17 executable proofs (#419, #489)</a></li><li><a href="https://github.com/agbossjs/agboss/issues/125" target="_blank" rel="noopener" title="Profiles compared on the same tasks, both orders, [judge.same-model-family].">Profile comparisons (#125, #396)</a></li><li><a href="https://github.com/agbossjs/agboss/issues/59" target="_blank" rel="noopener" title="OpenTelemetry tracing, Langfuse through @agboss/langfuse.">Tracing &amp; Langfuse</a></li></ul></div>
+<div class="agp-shipped-row"><p class="agp-phase-group">Connect &amp; mesh</p><ul class="agp-chips"><li><a href="https://github.com/agbossjs/agboss/issues/164" target="_blank" rel="noopener" title="@McpServer clients and @McpEndpoint servers.">MCP client &amp; server (#164, #398)</a></li><li><a href="https://github.com/agbossjs/agboss/issues/163" target="_blank" rel="noopener" title="agboss generate openapi writes typed DTOs, tools and services.">Tools from OpenAPI (#163)</a></li><li><a href="https://github.com/agbossjs/agboss/issues/808" target="_blank" rel="noopener" title="A2A v1.0 on the official SDK: @A2AEndpoint, typed @A2AAgent, the signed mesh extension, and agboss check &#45;&#45;federation.">A2A v1.0, mesh &amp; check &#45;&#45;federation (#398, #808)</a></li><li><a href="https://github.com/agbossjs/agboss/issues/401" target="_blank" rel="noopener" title="Kept execution records, agboss executions export, and agboss hub show / hub ui: the mesh, cross-service trees, the crystallization radar and blast radius — self-hosted.">agboss hub — self-hosted Mesh Hub (#401)</a></li><li><a href="https://github.com/agbossjs/agboss/issues/382" target="_blank" rel="noopener" title="@Rag with scopes and rerankers, SqliteFtsRagSource, and @Memory with summary or custom compaction.">@Rag &amp; @Memory (#382, #1303)</a></li></ul></div>
+</div>
+</div>
+</li>
+<li class="agp-phase is-now">
+<div class="agp-phase-mark"></div>
+<div class="agp-phase-body">
+<p class="agp-phase-label">Now · 0.1.2</p>
+<h3>Built to evolve: harnesses that change with their task and keep their guarantees</h3>
+<p class="agp-phase-goal">A harness lives for years and changes with the task it serves. 0.1.2 makes every node testable on its own, turns production traces into test cases, and tells an intended change from a regression — so a graph can grow without silently losing what it already did right.</p>
+<ul class="agp-phase-items"><li><strong><a href="https://github.com/agbossjs/agboss/issues/994" target="_blank" rel="noopener">Every element tested, checked by the compiler (#994, #997)</a></strong><span><code>agboss check</code> refuses a project with an agent, router, tool or service that no test covers; <code>agboss generate</code> writes the draft test with the component.</span></li>
+<li><strong><a href="https://github.com/agbossjs/agboss/issues/862" target="_blank" rel="noopener">Evaluate one node, not the whole workflow (#862, #867)</a></strong><span>An <code>@EvalSuite</code> on a single agent, router or arbiter, and a node-by-node map of coverage, stability and spend across the graph.</span></li>
+<li><strong><a href="https://github.com/agbossjs/agboss/issues/861" target="_blank" rel="noopener">From production traces to test cases (#861, #865, #1030)</a></strong><span>Kept executions scored by eval checks without running a model again, mined into reviewed cases, and migrated when the graph's topology changes (#1031).</span></li>
+<li><strong><a href="https://github.com/agbossjs/agboss/issues/1449" target="_blank" rel="noopener">An intended change or a regression? (#1449)</a></strong><span>Approved intent changes, where every expectation came from, and per-case attribution of a failure — so a failing case says whether the task moved or the harness broke.</span></li>
+<li><strong><a href="https://github.com/agbossjs/agboss/issues/863" target="_blank" rel="noopener">Run only what a change affects (#863, #864)</a></strong><span>Affected suites only, unchanged upstream nodes replayed from cassettes, and a fast gate kept apart from the k-run stability measurement.</span></li>
+<li><strong><a href="https://github.com/agbossjs/agboss/issues/866" target="_blank" rel="noopener">Provider drift and judges you can trust (#866, #871)</a></strong><span>Canary suites that notice when a provider changes a model under the same name, and judges proven on must-pass / must-fail fixtures before they score anything.</span></li>
+<li><strong><a href="https://github.com/agbossjs/agboss/issues/856" target="_blank" rel="noopener">Skills for the whole loop (#856, #1003, #1032)</a></strong><span><code>@agboss/skills</code>: <code>agboss</code> to write a harness, <code>agboss-pipeline</code> to verify and gate it in CI, <code>agboss-evolve</code> to mine traces and refactor the graph.</span></li></ul>
+</div>
+</li>
+<li class="agp-phase-break">
+<div></div>
+<div class="agp-break-box">
+<p class="agp-break-kicker">Built independently · funding takes it further</p>
+<p>Everything above is built in the open by a small team. What comes next makes HarnessDSL a specified, stable language and takes it to enterprise scale — a written specification, isolated sandboxes, replay from any step, cloud-native transports and stores, a managed Mesh Hub and SLA support.</p>
+</div>
+</li>
+<li class="agp-phase is-next">
+<div class="agp-phase-mark"></div>
+<div class="agp-phase-body">
+<p class="agp-phase-label">Next</p>
+<h3>A specified language, sandboxes, replay and cloud-native scale</h3>
+<p class="agp-phase-goal">Write the language down, then widen where it runs: isolated tools, debugging from any step, distillation of stable steps, and the stores and transports of every major cloud.</p>
+<ul class="agp-phase-items"><li><strong>The HarnessDSL specification &amp; 1.0</strong><span>A written specification of the language — its static rules, its runtime semantics, its guarantees and their assumptions — independent of any one implementation, and a stable 1.0 held to it.</span></li>
+<li><strong>Isolated code &amp; browser sandboxes (<code>@agboss/sandbox</code>)</strong><span>Untrusted generated code, shell commands and browser actions in ephemeral microVMs or containers, with egress allowlists and filesystem snapshots undone by <code>compensateWith</code>.</span></li>
+<li><strong>Replay from any step (<code>agboss replay &#45;&#45;from-step &lt;node&gt;</code>)</strong><span>Fork a kept execution at any node: upstream steps replayed at <code>$0</code> from the checkpoint, a new prompt, model or tool tried on the steps after it.</span></li>
+<li><strong>Crystallization: distill stable steps (<code>agboss distill</code>)</strong><span>Export verified trajectories and human-labelled runs, PII masked, as SFT / DPO datasets — and turn model steps the crystallization radar finds stable into smaller models or <code>DecidedBy.Code</code>.</span></li>
+<li><strong>Worker pools &amp; fair share</strong><span>Capability tags on <code>ChildPlacement.AnyWorker</code> (GPU, browser, a compliance region) and weighted tenant fair share across specialized node pools.</span></li>
+<li><strong>Cloud transports &amp; batch offload (<code>@agboss/bedrock</code>, <code>@agboss/vertex</code>, <code>@agboss/azure-openai</code>)</strong><span>Keyless IAM model providers with cross-region fallback, and provider batch APIs for background workflows and nightly evals.</span></li>
+<li><strong>Serverless &amp; vector stores (<code>@agboss/dynamodb</code>, <code>@agboss/firestore</code>, <code>@agboss/pgvector</code>, <code>@agboss/qdrant</code>)</strong><span>Conditional-write stores for Lambda and Cloud Run, and dense + BM25 knowledge bases scoped by tenant and owner.</span></li>
+<li><strong>Event-bus ingress (<code>@agboss/kafka</code>, <code>@agboss/nats</code>, <code>@agboss/sqs</code>, <code>@agboss/pubsub</code>)</strong><span>Consumers paced by <code>maxConcurrentSteps</code>, the mesh envelope carried along, and every message started once.</span></li>
+<li><strong>Ready channels (<code>@agboss/slack</code>, <code>@agboss/teams</code>, <code>@agboss/telegram</code>, <code>@agboss/github</code>)</strong><span>Signed webhooks, approval messages answered with <code>app.resume(&#123; pauseId, reply &#125;)</code>, and messages updated when a pause closes, expires or is reassigned.</span></li>
+<li><strong>Per-tenant PII keys &amp; erasure (<code>@agboss/kms</code>)</strong><span>PII keys per tenant in AWS KMS, GCP KMS, Azure Key Vault or Vault: destroying a tenant's key forgets its data without rewriting history.</span></li>
+<li><strong>Federation registry &amp; CI gates</strong><span>Snapshots published automatically and <code>agboss check &#45;&#45;federation</code> blast-radius checks on every pull request across repositories.</span></li></ul>
+</div>
+</li>
+<li class="agp-phase is-later" id="enterprise">
+<div class="agp-phase-mark"></div>
+<div class="agp-phase-body">
+<p class="agp-phase-label">Then</p>
+<h3>Managed Mesh Hub &amp; SLA support</h3>
+<p class="agp-phase-goal">A managed, fleet-wide control plane and paid guarantees for engineering organizations — while the language, compiler, runtime and the self-hosted <code>agboss hub</code> stay 100% <a href="https://www.apache.org/licenses/LICENSE-2.0" target="_blank" rel="noopener">Apache 2.0</a>.</p>
+<ul class="agp-phase-items"><li><strong>Live mesh across the company</strong><span>Every <code>@Application</code> and the calls between them, with live throughput, latency, <code>pass^k</code> and spend per node — hosted, with access control and retention.</span></li>
+<li><strong>Cross-service execution trees</strong><span>One tree from <code>rootExecutionId</code> across A2A and MCP calls, with pauses, retries and undo, searchable across the fleet.</span></li>
+<li><strong>Blast radius &amp; crystallization, continuously</strong><span>Who breaks when a DTO or a prompt changes, before it merges; stable model steps found and proposed as <code>DecidedBy.Code</code> pull requests.</span></li>
+<li><strong>Dedicated SLA, LTS &amp; Day-0 security patches</strong><span>Extended maintenance windows, backported fixes, signed advisories and compliance audit packs.</span></li></ul>
+</div>
+</li>
+</ol>
+</section>
+
+<div class="agp-cta">
+<div><h2>Want something on this list?</h2><p>Open an issue or upvote an existing one on GitHub.</p></div>
+<div class="agp-actions"><a class="agp-btn" href="https://github.com/agbossjs/agboss/issues" target="_blank" rel="noopener">Open issues →</a></div>
+</div>
+
+</div>

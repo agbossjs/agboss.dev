@@ -80,7 +80,9 @@ export class DeepResearchExecutionBudget implements BudgetHandler {
 ```
 
 ```ts title="src/support.application.ts" file=src/support.application.ts
-import { Application } from "@agboss/core";
+import { Application, secret } from "@agboss/core";
+import { ModelCost, ModelProvider, OpenRouterDriver } from "@agboss/core/models";
+import { minutes } from "@agboss/core/units";
 import {
   ApplicationDailyBudget,
   DeepResearchExecutionBudget,
@@ -90,9 +92,19 @@ import {
 } from "./budgets/support.budgets.js";
 import { DeepResearchWorkflow, SupportWorkflow } from "./workflows/support.workflow.js";
 
+@ModelProvider({
+  name: "support-model-provider",
+  driver: OpenRouterDriver({ apiKey: secret("OPENROUTER_API_KEY") }),
+  timeout: minutes(2),
+  maxStreamDuration: minutes(5),
+  cost: ModelCost.fromResponse(),
+})
+export class SupportModelProvider {}
+
 @Application({
   name: "support-application",
   version: "1.0.0",
+  defaults: { models: { maxTokens: 4096 } },
   tenantContext: SupportTenantContext,
   workflows: [SupportWorkflow, DeepResearchWorkflow],
   budgets: [
@@ -101,6 +113,8 @@ import { DeepResearchWorkflow, SupportWorkflow } from "./workflows/support.workf
     DefaultExecutionBudget,
     DeepResearchExecutionBudget,
   ],
+  modelProvider: SupportModelProvider,
+  providers: [SupportModelProvider],
 })
 export class SupportApplication {}
 ```
@@ -196,5 +210,5 @@ Every `@Budget` limits something in exactly one place: constants in the decorato
 | `usd(amount)` & `Usd` | `"@agboss/core/units"` | Exact monetary unit factory required for all budget caps and spend reporting. |
 | `LimitError.Budget` & `LimitError.Budget` | `"@agboss/core"` | Carry `unit` (`BudgetUnit.Usd` or `Tokens`), `maxSpend?`, `spent`, `maxTokens?` and `usedTokens`. A counter is keyed by the budget's name, scope key and period — never by a workflow — so workflows sharing one budget share one cap. |
 | `SpendRecorder` | `"@agboss/core"` | Injected into `@Tool` and `@Action` classes via `deps: [SpendRecorder]` to count paid external API calls toward `@Budget` caps. |
-| `CostLedgerRepository` & `SqliteCostLedgerRepository` | `"@agboss/core"` | Atomic multi-instance ledger storing period and execution spend counters; required in production (`agboss check --strict`). |
+| `CostLedgerRepository` & `SqliteCostLedgerRepository` | `"@agboss/core"` | Atomic multi-instance ledger storing period and execution spend counters; required in production. |
 | `LimitError.Budget` | `"@agboss/core"` | Thrown when a pre-call reservation or post-call spend exceeds any active `@Budget` ceiling. |

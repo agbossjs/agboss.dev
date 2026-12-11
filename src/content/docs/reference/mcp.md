@@ -38,6 +38,7 @@ const serverTools = {
   command: "npx",
   args: ["-y", "@modelcontextprotocol/server-filesystem", "./workspace"],
   tools: serverTools,
+  effect: "reads", // what the server does to the world; a "read-only" tool is checked against it
 })
 export class WorkspaceFsMcpServer extends McpServerClient<typeof serverTools> {}
 
@@ -45,6 +46,7 @@ export class WorkspaceFsMcpServer extends McpServerClient<typeof serverTools> {}
 @Tool({
   name: "read_workspace_file",
   description: "Reads a file from the sandboxed workspace MCP server",
+  effect: "read-only",
   input: ReadFileArgsDto,
   output: ReadFileResultDto,
   deps: [WorkspaceFsMcpServer, ExecutionContext],
@@ -64,6 +66,7 @@ export class ReadWorkspaceFileTool {
 @Tool({
   name: "ping_workspace",
   description: "Checks workspace status",
+  effect: "read-only",
   input: ReadFileArgsDto,
   output: ReadFileResultDto,
 })
@@ -125,10 +128,12 @@ it("stubs @McpServer calls and unit-tests exposed @Tool offline", async () => {
 | `command` / `args` / `env` | `string` / `readonly string[]` / `Record` | Stdio | Launch command of a stdio server. Each takes text or `defineEnv` references (`EnvRef`, `SecretRef`); an `env` entry that resolves to `undefined` is left out, and `inheritSystemEnv` (default `true`) passes `PATH`, `HOME`, `LANG` and `TMPDIR`. |
 | `url` / `headers` | `string \| EnvRef` / `Record` | Http | Endpoint and headers, read once at start; secrets are references, never values (`headers: { authorization: bearer(secretRef) }`). The class's `protected getHeaders()` adds headers per request. |
 | `tools` | `ServerTools` (`Record<string, { input?: DtoClass; output: DtoClass }>`) | Yes | The server's tools this application uses, typing `this.server.call(toolName, args)`; at start each must exist with a compatible input schema, else the start fails with `McpError.Contract`. A tool that takes no arguments declares no `input`; a plain-text one declares `output: PlainTextDto`. |
+| `effect` | `"reads" \| "writes-idempotent" \| "writes-external"` | When a tool calls it | What the server does to the world (`"writes-idempotent"` needs a `reason`); `agboss check` verifies each `@Tool` and `@Action` that reaches the server against it. |
+| `toolEffects` | `Partial<Record<toolName, "reads" \| "writes-idempotent" \| "writes-external">>` | No | The tools of a mixed server that differ from `effect`. A `"read-only"` step may call literal `"reads"` tools only; a writing or computed tool name fails closed with `[effect.read-only-reaches-write]`. |
 | `timeout` | `Milliseconds` | No | One call at most (30 s by default). |
 | `costPerCall` | `Usd` | No | Charged to the step once per call, under the call's own ledger identity. |
 | `maxConcurrentCalls` | `number` | No | Queues calls past the limit. |
-| `target` | `{ application, endpoint }` | No | Names an AGBoss application's endpoint for `agboss check --federation`. |
+| `target` | `{ application, endpoint }` | No | Names an AGBoss application's endpoint for `agboss check --against`. |
 
 A call is `call(name, args, { key?, signal?, timeout? })`: two calls of one step to one tool need distinct `key`s to be distinct calls. A failure is an `McpError` (`Unavailable`, `Contract`, `MethodNotFound`) — never the server's text — or the `AGBossError` it carried as it is (a mesh limit, a timeout). Everything a tool gets applies: `timeout`, `maxResultSize`, `approval`, PII masking of arguments and results, `SpendRecorder`, `executionContext.step.idempotencyKey`. `AgentsConfig.mcpServers` is removed.
 

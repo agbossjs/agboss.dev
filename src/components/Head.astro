@@ -23,7 +23,7 @@ if (isHome && entry?.data) {
 		? `AGBoss ${RELEASE_META.displayVersion}:`
 		: `Pre-Release ${RELEASE_META.displayVersion}:`;
 	if (entry.data.banner) {
-		entry.data.banner.content = `<strong>${bannerPrefix}</strong> run one application on many instances — every guarantee written down with its boundary and the check that proves it. <a href="/guarantees/">Guarantees →</a> · <a href="/examples/verified-examples/">17 executable proofs →</a>`;
+		entry.data.banner.content = `<strong>${bannerPrefix}</strong> every tool and action declares what a repeat does, every step and model call is bounded, and every guarantee is written down with the check that proves it. <a href="/upgrading-to-0-1-2/">What is new →</a> · <a href="/guarantees/">Guarantees →</a> · <a href="/examples/verified-examples/">17 executable proofs →</a>`;
 	}
 	const heroBadge = `${RELEASE_META.displayVersion} (${RELEASE_META.releaseChannelLabel})`;
 	if (entry.data.hero) {
@@ -111,6 +111,10 @@ const orgSchema = {
 		'https://github.com/agbossjs/agboss',
 		'https://www.npmjs.com/package/@agboss/core',
 		'https://www.npmjs.com/package/@agboss/cli',
+		'https://www.npmjs.com/package/@agboss/langfuse',
+		'https://www.npmjs.com/package/@agboss/postgres',
+		'https://www.npmjs.com/package/@agboss/mongodb',
+		'https://www.npmjs.com/package/@agboss/redis',
 		'https://x.com/agbossjs',
 		'https://www.linkedin.com/company/agbossjs',
 	],

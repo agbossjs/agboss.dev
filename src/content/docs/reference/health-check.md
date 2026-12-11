@@ -25,21 +25,21 @@ export class ClaimsApiService implements OnInit, OnStart, OnStop, OnDestroy {
   private ready = false;
 
   onInit(): void {
-    // 1. Runs in topological dependency order during createApp()
+    // 1. Runs in topological dependency order during createApp(): opens its own connection
+    this.ready = true; // a field is wired only in the constructor or onInit / onReady / onBeforeDestroy / onDestroy ([state.instance-field])
   }
 
   onStart(): void {
-    // 2. Opens connections after all onInit() hooks complete
-    this.ready = true;
+    // 2. Runs after all onInit() hooks complete, before the first execution
   }
 
   onStop(): void {
-    // 3. Runs in reverse topological order on app.close() / SIGTERM
-    this.ready = false;
+    // 3. Runs in reverse topological order on app.close() / SIGTERM: stop taking work
   }
 
   onDestroy(): void {
     // 4. Final cleanup after active execution leases are released
+    this.ready = false;
   }
 
   ping(): Promise<boolean> {
@@ -199,8 +199,10 @@ Both `app.checkLiveness()` and `app.checkReadiness()` resolve to a `HealthReport
 
 | Probe | Checked Components (`HealthComponentKind`) | Behavior |
 | :--- | :--- | :--- |
-| **`app.checkLiveness()`** | `Application` (`"application"`), `RecoveryLoop` (`"recovery-loop"`) | Performs zero external I/O. Reports `Unhealthy` once `app.close()` begins (`stopping`) or if the 30-second recovery sweep has not completed within 90 seconds. |
-| **`app.checkReadiness()`** | Liveness components + `Store` (`"store"`), `ModelProvider` (`"model-provider"`), `Project` (`"project"`) | Calls `ping()` on every configured repository (`seconds(2)` timeout), checks every `@ModelProvider` circuit breaker (open breaker -> `Degraded`), and runs every `@HealthCheck` under its own `timeout`. |
+| **`app.checkLiveness()`** | `Application` (`"application"`), `RecoveryLoop` (`"recovery-loop"`), `PauseTimers` (`"pause-timers"`) | Performs zero external I/O. Reports `Unhealthy` once `app.close()` begins (`stopping`) or if the 30-second recovery sweep has not completed within 90 seconds; a stale tick of the pause timers is reported as `pause-timers`. |
+| **`app.checkReadiness()`** | Liveness components + `Storage` (`"storage"`), `ModelProvider` (`"model-provider"`), `HealthCheck` (`"health-check"`), `HeldExecutions` (`"held-executions"`), `Build` (`"build"`) | Calls `ping()` on every configured repository (`seconds(2)` timeout), checks every `@ModelProvider` circuit breaker (open breaker -> `Degraded`), and runs every `@HealthCheck` under its own `timeout`. `held-executions` is `Degraded` while the framework holds any execution it could not safely continue (`app.listHeld`, `app.liftHold`). `build` is `Degraded` when the application started unattested on purpose (`AGBOSS_UNATTESTED_START_REASON`). |
+
+`HealthComponentKind` also has `PackageProvenance` (`"package-provenance"`).
 
 An instance with no free step slot (`executionLimits.maxConcurrentSteps`) is `isBusy` — and not `isReady` — while `status` stays what its components say: a `Degraded` component is no longer hidden by a full queue, and a `Degraded` instance is still ready. The 0.1.0 `step-slots` component is gone.
 

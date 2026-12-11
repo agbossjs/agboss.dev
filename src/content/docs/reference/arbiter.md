@@ -10,7 +10,7 @@ The `@Arbiter` class decorator and `@Arbitrate(…targets)` method decorator (`a
 ```ts title="src/arbiters/risk-quorum.arbiter.ts" file=src/arbiters/risk-quorum.arbiter.ts
 import {
   Arbiter,
-  ArbiterModel,
+  ArbiterDecisionModel,
   Arbitrate,
   Decision,
   ExecutionContext,
@@ -24,11 +24,13 @@ import {
   PrimaryRiskAgent,
   RiskThresholdService,
 } from "../agents/risk.agents.js";
+import { seconds } from "@agboss/core/units";
 import { RiskScoreDto } from "../dto/risk.dto.js";
 
 // 1. Code arbiter (@Arbitrate(…targets) methods, no decidedBy; the method name is yours) + constructor DI:
 @Arbiter({
   name: "confidence-threshold-arbiter",
+  timeout: seconds(5), // a code arbiter is cut at its timeout (StepError.CodeTimeout); or defaults.actions.timeout
   deps: [ExecutionContext, RiskThresholdService],
 })
 export class ConfidenceThresholdArbiter {
@@ -65,15 +67,18 @@ export class ConfidenceThresholdArbiter {
 })
 export class RationaleQualityArbiter {}
 
-// 3. Hybrid: code decides at $0 where it can and asks its own model (ArbiterModel) only where it must:
+// 3. Hybrid: code decides at $0 where it can and asks its own model only where it must; it names the kind
+//    of model its code calls (ArbiterDecisionModel: decide) and bounds the calls (maxModelCalls):
 @Arbiter({
   name: "hybrid-risk-arbiter",
   model: "typesafe/jev-1.13",
   modelProvider: DecisionsModelProvider,
-  deps: [ArbiterModel],
+  deps: [ArbiterDecisionModel],
+  maxModelCalls: 2, // the model calls one @Arbitrate method may make
+  timeout: seconds(20),
 })
 export class HybridRiskArbiter {
-  constructor(private readonly arbiterModel: ArbiterModel) {}
+  constructor(private readonly arbiterModel: ArbiterDecisionModel) {}
 
   @Arbitrate(PrimaryRiskAgent, FastRiskAgent, BackupRiskAgent)
   async isSound(
@@ -116,6 +121,7 @@ import { RiskScoreDto } from "../dto/risk.dto.js";
   description: "OpenRouter chat models",
   driver: OpenRouterDriver({ apiKey: secret("OPENROUTER_API_KEY") }),
   timeout: minutes(2),
+  maxStreamDuration: minutes(5),
   cost: ModelCost.fromResponse(),
 })
 export class RiskModelProvider {}
@@ -204,6 +210,8 @@ export class RiskFinish {}
 @Action({
   name: "merge-risk-scores-action",
   description: "Combines quorum risk scores",
+  effect: "read-only", // it only computes a score from the path
+  timeout: seconds(30),
   input: { scores: listOf(RiskScoreDto) },
   output: RiskScoreDto,
 })
@@ -216,6 +224,8 @@ export class MergeRiskScoresAction implements ActionHandler<MergeRiskScoresActio
 @Action({
   name: "fallback-risk-action",
   description: "Returns conservative fallback score when quorum fails",
+  effect: "read-only", // it only computes a score from the path
+  timeout: seconds(30),
   input: { req: WorkflowStartTextDto },
   output: RiskScoreDto,
 })
@@ -275,6 +285,7 @@ export class RqExecBudget implements BudgetHandler { maxSpend(): Usd { return us
 @Application({
   name: "risk-quorum-application",
   version: "1.0.0",
+  defaults: { models: { maxTokens: 4096 } },
   workflows: [RiskQuorumWorkflow],
   modelProvider: RiskModelProvider,
   providers: [RiskModelProvider, DecisionsModelProvider],
@@ -310,7 +321,9 @@ An `@Arbiter` takes no `decidedBy`: `criteria` makes a model arbiter, `@Arbitrat
 | :--- | :--- | :--- | :--- | :--- |
 | `name` | All | `string` | No | Kebab-case identifier (default: the class name, `ScoreRangeArbiter` becomes `score-range-arbiter`). |
 | `description` | All | `string` | No | Describes the rule for traces and `agboss describe`. |
-| `deps` | Code | `readonly Token[]` | No | Constructor dependencies (`ExecutionContext`, `@Injectable` services). Listing `ArbiterModel` makes the arbiter hybrid: it decides at `$0` where it can and calls `arbiterModel.decide(…)` / `.invoke(…)` where it must; each call is checked against the execution's budgets and charged under `arbiter:<name>`. |
+| `deps` | Code | `readonly Token[]` | No | Constructor dependencies (`ExecutionContext`, `@Injectable` services). Listing `ArbiterChatModel` (`invoke`, a chat model) or `ArbiterDecisionModel` (`decide`, a decision model) makes the arbiter hybrid: it decides at `$0` where it can and asks its own model where it must; each call is checked against the execution's budgets and charged under `arbiter:<name>`. A call of the other kind does not compile; a provider of the other kind is `[model.incompatible-provider]`, and injecting both tokens `[arbiter.both-model-kinds]`. `ArbiterModel` is removed. |
+| `timeout` | Code | `Milliseconds` | Here or in the cascade | A wall-clock bound on each `@Arbitrate` method, `seconds(5)`. Left out, `@Workflow({ defaults: { actions: { timeout } } })` and then `@Application({ defaults: { actions: { timeout } } })` apply; none is `[limits.timeout-required]`. Past it the step fails as `StepError.CodeTimeout` (not `ActionOutcomeUnknown`: an arbiter changes nothing, so a retry is safe); the framework stops waiting, it cannot stop the code. |
+| `maxModelCalls` | Hybrid | `number` | Yes, with a model token in `deps` | Whole number from 1: the model calls one `@Arbitrate` method may make. Left out it is `[limits.max-model-calls-required]`, a value that is no whole number from 1 `[limits.max-model-calls-invalid]`; the call past the limit throws `LimitError.Agent` (key `arbiters.<name>.maxModelCalls`) before any request is made. An arbiter with no model of its own does not take it. |
 | `@Arbitrate(…targets)` | Code | `MethodDecorator` | Yes | Decorates a method (`(answer) => boolean \| Promise<boolean>`, its name is yours) that judges the answers of one or more launched targets; the parameter is the union of their outputs, `Tracked` as that target gave it (`ArbitratedAnswerOf<[typeof A, typeof B]>` names the union, `Metadata.createdBy(answer)` tells the targets apart). Every target of the launch must be covered once: `[arbiter.unhandled-target]`, `[arbiter.unknown-target]`, `[arbiter.duplicate-target]`. |
 | `model` / `modelProvider` | Model, hybrid | `string` / `Class` | No | Decision model (`"typesafe/jev-1.13"`) or chat model, and the provider that serves it (the cascade: the arbiter's, its workflow's, its application's). |
 | `prompt` | Model | `PromptSource` | Yes | General instructions explaining how the model arbiter evaluates answers. |
@@ -323,6 +336,6 @@ An `@Arbiter` takes no `decidedBy`: `criteria` makes a model arbiter, `@Arbitrat
 | `.arbitratedBy(Arbiter)` | `"@agboss/core"` | Names the one arbiter class that decides which answers of a launch count, right after `.inParallel([…])` or `.forEachItem(…)`, once per launch. It is followed by a quorum join, never `.join()`. There is no `anyOf`, no AND of several arbiters and no predicate tree: how a rule escalates from code to a model lives in the class. `.acceptedBy(…)` is gone. |
 | `.joinQuorum({ min, max?, deadline? })` | Flow chain | Collects accepted answers as soon as `max` (default `min`) answers pass the arbiter, cancelling remaining branches (`BranchVerdict.Surplus`). Also follows `.forEachItem(…)`. |
 | `.joinQuorumGroups({ deadline })` + `.onGroup([targets], { priority }, subPath)` | Flow chain | Enforces prioritized group quorum rules: the first complete group, by priority, continues its own path. Refused after `.forEachItem(…)`. |
-| `ArbiterModel` | `"@agboss/core"` | Injectable model of a hybrid arbiter. |
+| `ArbiterChatModel` / `ArbiterDecisionModel` | `"@agboss/core"` | The injectable model of a hybrid arbiter: `invoke(input)` for a chat model, `decide(request)` for a decision model. |
 | `StepError.QuorumNotReached` | `"@agboss/core"` | Thrown when fewer than `min` answers are accepted or the `deadline` expires; catchable via `.onError(StepError.QuorumNotReached, sidePath)` right after the join. |
 | `testUnit(ArbiterClass, options?)` | `"@agboss/core/testing"` | Isolated unit runner that tests an arbiter's verdict for any target and answer payload; `testUnit(HybridArbiter, { model })` scripts its model. |

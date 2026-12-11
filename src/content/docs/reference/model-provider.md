@@ -37,9 +37,10 @@ import { minutes, seconds } from "@agboss/core/units";
     routing: { ignore: ["Inceptron"], sort: ProviderSort.Price }, // OpenRouter's provider routing
   }),
   model: "moonshotai/kimi-k2.6", // the model of a component that names none
-  timeout: minutes(2),
+  timeout: minutes(2), // the longest silence between two chunks
+  maxStreamDuration: minutes(5), // a streamed answer in total, whatever chunks keep coming
   cost: ModelCost.fromResponse(),
-  reasoning: Reasoning.modelDecides(),
+  reasoning: Reasoning.off(),
   promptCaching: PromptCaching.off(),
   retryPolicy: RetryPolicy.exponential({
     maxAttempts: 3,
@@ -101,6 +102,7 @@ export class BedrockSdkClient {
   description: "Serves bedrock/* models over the AWS Bedrock Converse SDK with SigV4 auth",
   model: "bedrock/claude-sonnet-4-5",
   timeout: minutes(2),
+  maxStreamDuration: minutes(5),
   cost: ModelCost.fromPrices({
     "bedrock/claude-sonnet-4-5": {
       inputPerMillion: usd(3),
@@ -186,6 +188,7 @@ export class MpExecBudget implements BudgetHandler { maxSpend(): Usd { return us
 @Application({
   name: "provider-demo-application",
   version: "1.0.0",
+  defaults: { models: { maxTokens: 4096 } },
   workflows: [ProviderDemoWorkflow],
   modelProvider: CustomOpenRouterModelProvider,
   providers: [CustomOpenRouterModelProvider, DecisionsModelProvider],
@@ -228,14 +231,19 @@ test("reaches moonshotai/kimi-k2.6 through the application's modelProvider", asy
 | `driver` | `ModelDriver` | Driver mode | `OpenRouterDriver({ apiKey, baseUrl?, headers?, routing?, transforms? })`, `OpenAiCompatibleDriver({ baseUrl, apiKey?, headers?, requestFields? })` or `DecisionsDriver({ baseUrl, apiKey?, headers?, path?, knownModels? })`. A driver says what a model is: `ModelKind.Chat` or `ModelKind.Decisions`. |
 | `deps` | `readonly Token[]` | Transport mode | Constructor dependencies (`@Injectable()` SDK clients, `ApplicationContext`, `TenantContext`, `ExecutionContext`) of a transport provider; it is created by the container on its first call. |
 | `model` / `models` | `string` / `Record<string, string>` | One of the two for a component that names no model | The model names this provider owns: `model`, or `models`, a map of role names (`default`, `fast`) to the vendor's names. A component's `model: "fast"` is the vendor's name `models.fast` maps to; a name that is no role goes to the server as written. `[model.missing]` when a component names none and the provider has neither `model` nor `models.default`. |
-| `timeout` | `Milliseconds` | **Yes** | Per-attempt request timeout (`minutes(2)`), passed via `request.signal`. |
-| `cost` | `ModelCost` | No (a call with no cost fails closed) | `ModelCost.fromResponse()` (the provider reports `usage.cost`), `ModelCost.fromPrices({ "<model>": { inputPerMillion, outputPerMillion, cacheReadPerMillion?, cacheWritePerMillion? } })`. A model it does not price fails at start (`model.no-price`); a call with neither fails with `ModelCostError`. |
-| `reasoning` | `Reasoning` | No | Default reasoning mode (`Reasoning.off()`, `Reasoning.on({ effort })`, or `Reasoning.modelDecides()`); a component overrides it. |
+| `timeout` | `Milliseconds` | **Yes** | Per-attempt request timeout (`minutes(2)`), passed via `request.signal`; for a streamed answer, the longest silence between two chunks. A value that is no duration above 0 up to 24 hours is `[limits.timeout-invalid]`. |
+| `maxStreamDuration` | `Milliseconds` | **Yes** on a chat driver or a transport; none on `DecisionsDriver` | The whole streamed answer's wall-clock ceiling per attempt, counted from the request (`minutes(5)`): `timeout` alone would let a provider that trickles a chunk every few seconds run for hours. Past it the stream fails as `ModelFailure.Timeout` (text is already out, so it is not retried), the connection is closed and the breaker counts a failure. Left out it is `[limits.timeout-required]`; above 24 hours `[limits.timeout-invalid]`. A transport's `stream()` is bound the same way. |
+| `cost` | `ModelCost` | No (left out, the provider is unpriced: its calls are recorded at 0 USD as `CostSource.Unpriced`, their tokens counted against token budgets) | `ModelCost.fromResponse()` (the provider reports `usage.cost`), `ModelCost.fromPrices({ "<model>": { inputPerMillion, outputPerMillion, cacheReadPerMillion?, cacheWritePerMillion? } })`. A model a price table does not price is `model.no-price` (`agboss gate check <trigger> --models`); a call of a provider that has a `cost` but reports none and has no price fails closed with `ConfigError.ModelCost` (`config.model-cost`). |
+| `reasoning` | `Reasoning` | No | Default reasoning mode, always bounded: `Reasoning.off()` (the default when unset), `Reasoning.on({ budget: { tokens }, effort? })` with a whole budget from 1, or `Reasoning.on({ effort })` for a model whose `maxTokens` already bounds completion and thinking together (OpenAI `o3` / `gpt-5`, Gemini 3, OpenRouter); a component overrides it. `Reasoning.modelDecides()` and `"default"` are gone: `Reasoning.on({})`, with neither a budget nor an effort, is `[limits.reasoning-unbounded]`. |
 | `promptCaching` | `PromptCaching` | No | `PromptCaching.on({ retention, cachedParts, key? })` or `PromptCaching.off()`; unset caches opportunistically. `PromptCaching.whereSupported` is gone. |
 | `retryPolicy` | `RetryPolicy` | No | Per-call retry backoff (`RetryPolicy.exponential({ maxAttempts, initialDelay, maxDelay, jitter, retryOn })` or `RetryPolicy.fixed(…)`); omit for no retries. |
 | `rateLimitPolicy` | `RateLimitPolicy` | No | `RateLimitPolicy.of({ maxConcurrentCalls?, perMinute?: { calls?, tokens? }, balancing? })`: one limit for the whole application, coordinated via `RateLimitRepository`. Without it there is no limit. |
 | `circuitBreakerPolicy` | `CircuitBreakerPolicy` | No | `CircuitBreakerPolicy.fixed({ failureThreshold, failureWindow, openDuration })`; it trips open across all instances and is half-open when it closes, shifting `app.checkReadiness()` to `HealthStatus.Degraded`. |
 | `fallback` | `Class \| { provider, models }` | No | Another provider that answers an open breaker or an exhausted retry, chained (`A → B → C`); `{ provider, models }` maps the models. |
+
+## The output ceiling of every call
+
+A model call always has `maxTokens`, a whole number from 1, from the first of: the component's own, `@Workflow({ defaults: { models: { maxTokens } } })`, `@Application({ defaults: { models: { maxTokens } } })` (for example `defaults: { models: { maxTokens: 4096 } }`). `DEFAULT_MAX_TOKENS` and `TokenLimit.ModelMax` are removed, so `ModelProviderRequest.maxTokens` is always a number. A model use of a workflow with none (an agent, a model router, arbiter or guardrail, a judge, a reranker, a reply interpreter, a PII policy's model, a compaction, the file transcriber and redactor) is `[limits.max-tokens-required]` naming the use, and a value that is no whole number from 1 is `[limits.max-tokens-invalid]`. A decisions model needs none. See the [Model providers wiki page](https://github.com/agbossjs/agboss/wiki/Model-providers).
 
 ## The model cascade
 

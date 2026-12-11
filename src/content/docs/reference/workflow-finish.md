@@ -19,6 +19,7 @@ import {
   type OutputOf,
 } from "@agboss/core";
 import { Integer, Text, WorkflowFinishTextDto } from "@agboss/core/dto";
+import { seconds } from "@agboss/core/units";
 
 export class OfferDraftDto {
   @Text({ prompt: "Final approved offer letter text" })
@@ -56,6 +57,8 @@ export class ChatReplyWorkflowFinish {}
 @Action({
   name: "offer-summary-action",
   description: "Assembles the final offer summary from the approved draft and quorum verdicts",
+  effect: "read-only",
+  timeout: seconds(30),
   input: {
     draft: OfferDraftDto,
     verdicts: listOf(AuditVerdictDto),
@@ -143,6 +146,9 @@ export class OfferPackageWorkflow {}
 
 <!--
 ```ts file=src/offer.application.ts
+import { secret } from "@agboss/core";
+import { ModelCost, ModelProvider, OpenRouterDriver } from "@agboss/core/models";
+import { minutes } from "@agboss/core/units";
 import { Application, Budget, BudgetPeriod, BudgetScope, type BudgetHandler } from "@agboss/core";
 import { usd, type Usd } from "@agboss/core/units";
 import { OfferPackageWorkflow } from "./workflows/offer-package/offer-package.workflow.js";
@@ -154,11 +160,23 @@ export class WfTenantBudget implements BudgetHandler { maxSpend(): Usd { return 
 @Budget({ name: "wf-exec-budget", scope: BudgetScope.Execution })
 export class WfExecBudget implements BudgetHandler { maxSpend(): Usd { return usd(0.5); } }
 
+@ModelProvider({
+  name: "wf-model-provider",
+  driver: OpenRouterDriver({ apiKey: secret("OPENROUTER_API_KEY") }),
+  timeout: minutes(2),
+  maxStreamDuration: minutes(5),
+  cost: ModelCost.fromResponse(),
+})
+export class WfModelProvider {}
+
 @Application({
   name: "offer-application",
   version: "1.0.0",
+  defaults: { models: { maxTokens: 4096 } },
   workflows: [OfferPackageWorkflow],
   budgets: [WfAppBudget, WfTenantBudget, WfExecBudget],
+  modelProvider: WfModelProvider,
+  providers: [WfModelProvider],
 })
 export class OfferApplication {}
 ```

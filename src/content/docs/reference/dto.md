@@ -3,7 +3,7 @@ title: "DTO Field Decorators (@Text, @List, @Nested…)"
 description: "Complete API reference for DTO classes and field decorators in @agboss/core/dto — @Text, @Integer, @Float, @Bool, @Enum, @List, @Nested, @KeyText, and @Validate."
 ---
 
-In AGBoss, every payload crossing a workflow path, `@Agent`, `@Action`, `@Router`, `@Tool`, or pause-target boundary is a **DTO class** (`*Dto`) whose properties each carry a single field decorator from `@agboss/core/dto` (`[dto.missing-decorator]`, `[dto.multiple-decorators]`). A single DTO class serves simultaneously as the compile-time TypeScript type, the runtime validator, the deterministic JSON Schema generator for LLM structured outputs, and the field-level PII masking contract. The values you write are plain object literals `{ ... }` — never instantiate DTOs with `new`. A value the framework validates (an agent's answer, a tool's arguments, an action's output, a value read back from the scope) is an instance of its class: `item instanceof ScoreDto` holds, nothing is frozen and no constructor runs.
+In AGBoss, every payload crossing a workflow path, `@Agent`, `@Action`, `@Router`, `@Tool`, or pause-target boundary is a **DTO class** (`*Dto`) whose properties each carry a single field decorator from `@agboss/core/dto` (a field with none is `[dto.undecorated-field]`). A single DTO class serves simultaneously as the compile-time TypeScript type, the runtime validator, the deterministic JSON Schema generator for LLM structured outputs, and the field-level PII masking contract. The values you write are plain object literals `{ ... }` — never instantiate DTOs with `new`. A value the framework validates (an agent's answer, a tool's arguments, an action's output, a value read back from the scope) is an instance of its class: `item instanceof ScoreDto` holds, nothing is frozen and no constructor runs.
 
 ## Complete DTO example with nested objects, lists, formats, and `sensitive: PiiAction.*`
 
@@ -107,6 +107,9 @@ export class OfferDrafterAgent {}
 
 <!--
 ```ts file=src/offer-drafter.application.ts
+import { secret } from "@agboss/core";
+import { ModelCost, ModelProvider, OpenRouterDriver } from "@agboss/core/models";
+import { minutes } from "@agboss/core/units";
 import {
   Application,
   Budget,
@@ -148,11 +151,23 @@ export class DtoTenantBudget implements BudgetHandler { maxSpend(): Usd { return
 @Budget({ name: "dto-exec-budget", scope: BudgetScope.Execution })
 export class DtoExecBudget implements BudgetHandler { maxSpend(): Usd { return usd(0.5); } }
 
+@ModelProvider({
+  name: "dto-model-provider",
+  driver: OpenRouterDriver({ apiKey: secret("OPENROUTER_API_KEY") }),
+  timeout: minutes(2),
+  maxStreamDuration: minutes(5),
+  cost: ModelCost.fromResponse(),
+})
+export class DtoModelProvider {}
+
 @Application({
   name: "offer-draft-application",
   version: "1.0.0",
+  defaults: { models: { maxTokens: 4096 } },
   workflows: [OfferDraftWorkflow],
   budgets: [DtoAppBudget, DtoTenantBudget, DtoExecBudget],
+  modelProvider: DtoModelProvider,
+  providers: [DtoModelProvider],
 })
 export class OfferDraftApplication {}
 ```
