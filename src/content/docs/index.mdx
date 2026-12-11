@@ -45,7 +45,7 @@ HarnessDSL is to an agent graph what TypeScript was to JavaScript: the same runt
 	<a class="agboss-mission-card agboss-pillar-link" href="/guides/finops-and-providers/">
 		<span class="agboss-mission-kicker">MONEY AND LIMITS</span>
 		<h3>No run without a ceiling</h3>
-		<p>Every execution, tenant and the application are under a budget, every loop under a step limit, every step under a timeout and every model call under a token ceiling: <code>[budget.tenant-budget-required]</code>, <code>[limits.max-steps-too-low]</code>, <code>[limits.timeout-required]</code>, <code>[limits.max-tokens-required]</code>.</p>
+		<p>Every execution, tenant and the application are under a budget, every loop under a step limit, every action and code step under a timeout and every model call under a token ceiling: <code>[budget.tenant-budget-required]</code>, <code>[limits.max-steps-too-low]</code>, <code>[limits.timeout-required]</code>, <code>[limits.max-tokens-required]</code>.</p>
 		<span class="agboss-pillar-cta">Budgets →</span>
 	</a>
 	<a class="agboss-mission-card agboss-pillar-link" href="/guides/security-and-pii/">
@@ -124,7 +124,8 @@ export class MissingInputFixedWorkflow {}
 ```text title="npx agboss check"
 types: .agboss/types.d.ts
 ok: cases/01-missing-input/agboss-fixed/application.ts
-  — assembly, environment, application, prompts, types
+  — assembly, components, application, statelessness,
+    effects, prompts, types
 ```
 
 </div>
@@ -161,11 +162,12 @@ export class MissingInputBrokenWorkflow {}
 ```
 
 ```text title="npx agboss check"
-error [input.missing-on-path] missing-input-broken-workflow:
+error[input.missing-on-path]: missing-input-broken-workflow:
   render-invoice-action.coupon (CouponDiscountDto)
-  is not produced on the path:
+  is not produced on the path
   missing-input-broken-workflow-start
     → tier-broken-router → render-invoice-action
+  --> cases/01-missing-input/agboss-broken/application.ts:52:2
 ```
 
 </div>
@@ -234,7 +236,7 @@ The same guarantees hold on SQLite in one process, on PostgreSQL across pods, an
 <li>Store contract suites any storage backend must pass — including deliberately broken stores that must fail them.</li>
 <li>A fault suite that kills, freezes and disconnects real processes at fixed points of their store calls.</li>
 <li>An interleaving explorer over every schedule of two instances up to a fixed depth, with clocks skewed.</li>
-<li>Mutation testing on the modules that handle money, leases and cancellation, held at 100 % in CI.</li>
+<li>Mutation testing on the modules that handle money, leases and cancellation, held at 100 %: the shards a change touches before it merges, every shard nightly.</li>
 </ul>
 </div>
 </div>
@@ -247,7 +249,7 @@ The same guarantees hold on SQLite in one process, on PostgreSQL across pods, an
 
 ## Built to evolve
 
-A harness is not written once. The task drifts with its users, the graph grows for years, models change underneath it. In HarnessDSL the **invariants** — data paths, effects, budgets, authority — never drift: the compiler holds them. The **expectations** — what a good answer is — follow the task, measured by evaluation and changed only through approved intent. 0.1.2 ships the test gate, subgraph evaluation, the signed eval baseline and the production trace loop that make that evolution safe. [What is new in 0.1.2 →](/upgrading-to-0-1-2/) · [Roadmap →](/roadmap/)
+A harness is not written once. The task drifts with its users, the graph grows for years, models change underneath it. In HarnessDSL the **invariants** — data paths, effects, budgets, authority — never drift: the compiler holds them. The **expectations** — what a good answer is — follow the task, measured by evaluation and changed only through approved intent. 0.1.2 ships the test gate, single-node evaluation, the signed eval baseline and the production trace loop that make that evolution safe. [What is new in 0.1.2 →](/upgrading-to-0-1-2/) · [Roadmap →](/roadmap/)
 
 ## Which packages are there?
 
@@ -256,7 +258,7 @@ AGBoss is six Apache-2.0 packages, all at `0.1.2`:
 | Package | Role |
 | :--- | :--- |
 | [`@agboss/core`](https://www.npmjs.com/package/@agboss/core) | The production runtime: decorators, execution graph, DI container, store contracts, testing, evaluation |
-| [`@agboss/cli`](https://www.npmjs.com/package/@agboss/cli) | The compiler and tools: `agboss check`, `create`, `generate`, `describe`, `chat`, `eval`, `gate` |
+| [`@agboss/cli`](https://www.npmjs.com/package/@agboss/cli) | The compiler and tools: `agboss check`, `create`, `generate`, `describe`, `chat`, `eval`, `gate`, `build` |
 | [`@agboss/langfuse`](https://www.npmjs.com/package/@agboss/langfuse) | Langfuse tracing for the PII-masked OpenTelemetry spans |
 | [`@agboss/postgres`](https://www.npmjs.com/package/@agboss/postgres) | PostgreSQL stores: leases, checkpoints, records, queue, A2A tasks |
 | [`@agboss/mongodb`](https://www.npmjs.com/package/@agboss/mongodb) | MongoDB stores on a replica set |
@@ -276,7 +278,7 @@ A HarnessDSL program is ordinary TypeScript: agents, routers, actions and tools 
 	<a class="agboss-mission-card agboss-pillar-link" href="/features/">
 		<span class="agboss-mission-kicker">FEATURE EXPLORER</span>
 		<h3>Interactive Feature Explorer</h3>
-		<p>Inspect 37 interactive TypeScript code examples covering decorators, routing patterns, testing, and production controls.</p>
+		<p>Inspect 33 capabilities, each with its TypeScript code, covering decorators, routing patterns, testing, and production controls.</p>
 		<span class="agboss-pillar-cta">Open Feature Explorer →</span>
 	</a>
 	<a class="agboss-mission-card agboss-pillar-link" href="https://github.com/agbossjs/agboss" target="_blank" rel="noopener">
