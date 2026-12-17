@@ -28,7 +28,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: 1a. Checkout agboss.dev with full git history (for sitemap/JSON-LD lastmod)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -51,7 +51,7 @@ jobs:
           echo "Resolved framework_sha=$TARGET_SHA"
 
       - name: 1c. Checkout agbossjs/agboss at exact pinned SHA (no fallback to main)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: agbossjs/agboss
           ref: ${{ steps.pin.outputs.framework_sha }}
@@ -68,7 +68,7 @@ jobs:
           ln -sfn "$GITHUB_WORKSPACE/.agboss-framework" ../agboss
 
       - name: 2. Setup Node.js 24
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "24"
           cache: "npm"
@@ -114,7 +114,7 @@ jobs:
           echo "- **\`npm run verify:release-meta -- --dist\`:** \`PASSED\`" >> "$GITHUB_STEP_SUMMARY"
 
       - name: 7. Upload built site artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: dist
           path: dist
@@ -131,12 +131,12 @@ jobs:
       contents: read
       id-token: write # OIDC token for Workload Identity Federation, no stored keys
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           name: dist
           path: dist
-      - uses: google-github-actions/auth@v2
+      - uses: google-github-actions/auth@v3
         with:
           workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
           service_account: ${{ vars.GCP_DEPLOY_SA }}
