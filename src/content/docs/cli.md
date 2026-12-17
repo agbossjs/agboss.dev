@@ -7,13 +7,13 @@ The [`@agboss/cli`](https://www.npmjs.com/package/@agboss/cli) package (paired w
 
 ## How to scaffold projects and generate components
 
-Create a new project interactively or via flags in CI with `npm exec --yes --package=@agboss/cli@0.1.2 -- agboss create` (short alias `agboss c`):
+Create a new project interactively or via flags in CI with `npm exec --yes --package=@agboss/cli@0.1.3 -- agboss create` (short alias `agboss c`):
 
 ```bash
-npm exec --yes --package=@agboss/cli@0.1.2 -- agboss create my-app
+npm exec --yes --package=@agboss/cli@0.1.3 -- agboss create my-app
 cd my-app
 npm install
-npm exec --yes --package=@agboss/cli@0.1.2 -- agboss c support-desk --yes --agents "triage:Sorts requests,answerer:Answers questions" --tools "answerer:search_orders" --mcp filesystem:/path/to/docs --rag notes --skip-install
+npm exec --yes --package=@agboss/cli@0.1.3 -- agboss c support-desk --yes --agents "triage:Sorts requests,answerer:Answers questions" --tools "answerer:search_orders" --mcp filesystem:/path/to/docs --rag notes --skip-install
 ```
 
 Generate components into an existing workflow module with `agboss generate` (alias `agboss g`) using their full names (including kind suffix) or single-letter/short kind aliases (`a` = `agent`, `r` = `router`, `t` = `tool`, `ar` = `arbiter`, `m` = `mcp`, `oa` = `openapi`, `w` = `workflow`, `ws` = `workflow-start`, `wf` = `workflow-finish`, `ec` = `eval-case`; also `rag`, `action`, `service`, `channel`, `guardrail`, `pii-policy`, `judge` and `eval-suite`, and `agboss g test --missing` for draft tests). The CLI enforces a strict **`1 class = 1 file`** layout, placing each `@Workflow` in `src/workflows/<workflow-name>/` alongside its `@WorkflowStart` and `@WorkflowFinish` files, prompt-capable components (`@Agent`, `@Router`, `@Judge`, `@Arbiter`, `@Memory`, `@InputGuardrail` / `@OutputGuardrail`) in their own component subdirectory (`src/<kind-plural>/<name>/<name>.<kind>.ts` + `<name>.prompt.md`), and all DTOs flat in `src/dto/<name>.dto.ts`:

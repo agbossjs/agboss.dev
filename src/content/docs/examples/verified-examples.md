@@ -3,7 +3,7 @@ title: "Examples: 17 Verified Applications (01–17) & flow-patterns"
 description: Explore the 17 standalone verified examples in agbossjs/agboss-examples (01-hello-agboss through 17-browser-bot-bypass) alongside examples/flow-patterns in agbossjs/agboss.
 ---
 
-> **Version note:** the code on the pages of this site is compiled against `@agboss/core@0.1.2` by `check:docs`. The example repositories linked below were verified on `0.1.1` and are moved to `0.1.2` in their own repositories (their `package.json` and scripts, such as the `--strict` option of `check`, may still read as `0.1.1`); this page describes them in `0.1.2` terms.
+> **Version note:** the code on the pages of this site is compiled against `@agboss/core@0.1.3` by `check:docs`. The example repositories linked below depend on `@agboss/core@^0.1.3` and `@agboss/cli@^0.1.3` in their own repositories.
 
 AGBoss provides three complementary repositories of runnable, CI-verified examples so you can prove compile-time and runtime guarantees in seconds for `$0` and inspect production-grade reference architectures.
 
@@ -57,7 +57,7 @@ In [`02-path-scope-proof`](https://github.com/agbossjs/agboss-examples/tree/main
 
 The examples `08` to `17` are summarized in the table above; each has its own README with the failure it injects and the evidence it checks.
 
-> **Setup (`v0.1.2`):** `@agboss/core@0.1.2` and `@agboss/cli@0.1.2` are published on `registry.npmjs.org`. Run `npm install` inside any example directory (or `node ./scripts/install-published.mjs --live-registry --version 0.1.2` from the [`agbossjs/agboss-examples`](https://github.com/agbossjs/agboss-examples) repository root) before running per-project commands.
+> **Setup (`v0.1.3`):** `@agboss/core@0.1.3` and `@agboss/cli@0.1.3` are published on `registry.npmjs.org`. Run `npm install` inside any example directory (or `node ./scripts/install-published.mjs --live-registry --version 0.1.3` from the [`agbossjs/agboss-examples`](https://github.com/agbossjs/agboss-examples) repository root) before running per-project commands.
 
 ### 1. [`01-hello-agboss`](https://github.com/agbossjs/agboss-examples/tree/main/01-hello-agboss) — Starter, Constructor DI, Budgets & HTTP Server (`P0`)
 

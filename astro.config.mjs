@@ -275,7 +275,7 @@ export default defineConfig({
 			},
 			plugins: [
 				// 0.1.0 and 0.1.1 (published on npm) live as snapshots under src/content/docs/<version> (URLs /<version>/...)
-				// with their own sidebars in src/content/versions/<version>.json; the current docs (0.1.2) stay at the
+				// with their own sidebars in src/content/versions/<version>.json; the current docs (0.1.3) stay at the
 				// unprefixed URLs.
 				starlightVersions({
 					current: { label: RELEASE_META.displayVersion },
@@ -291,7 +291,7 @@ export default defineConfig({
 					description:
 						'AGBoss is HarnessDSL: a typed language for agent harnesses, embedded in TypeScript and compiled to LangGraph. A harness is written as typed decorator components (agents, routers, actions, tools, budgets) and flow paths. The compiler, agboss check, rejects a harness that would break in production before any model is called, and the runtime keeps its guarantees under failure: saga compensation, budgets, PII masking, human pauses and multi-instance leases. Verified before they run. Correct when things go wrong. Built to evolve for years.',
 					details:
-						'Install with `npm exec --yes --package=@agboss/cli@0.1.2 -- agboss create my-app`. Six Apache-2.0 packages at 0.1.2: @agboss/core (runtime), @agboss/cli (compiler, generator, dev tools), @agboss/langfuse (Langfuse tracing), and the stores @agboss/postgres, @agboss/mongodb and @agboss/redis for several instances. Workflows use one chained call per line (`onStart(Start).toAgent(Agent).toFinish(Finish)`), DTOs are validated field-decorated classes (`@agboss/core/dto`), settings come from `defineEnv`, and tests run offline with `testWith(App)`, `testAgent(Agent)` and `testUnit(Component)` from `@agboss/core/testing`.',
+						'Install with `npm exec --yes --package=@agboss/cli@0.1.3 -- agboss create my-app`. Ten Apache-2.0 packages at 0.1.3: @agboss/core (runtime), @agboss/cli (compiler, generator, dev tools), @agboss/langfuse (Langfuse tracing), the stores @agboss/postgres, @agboss/mongodb, @agboss/redis and @agboss/mysql for several instances, and the pause channels @agboss/github, @agboss/telegram and @agboss/slack. Workflows use one chained call per line (`onStart(Start).toAgent(Agent).toFinish(Finish)`), DTOs are validated field-decorated classes (`@agboss/core/dto`), settings come from `defineEnv`, and tests run offline with `testWith(App)`, `testAgent(Agent)` and `testUnit(Component)` from `@agboss/core/testing`.',
 					customSets: [
 						{
 							label: 'Core Concepts & HarnessDSL (HDSL)',

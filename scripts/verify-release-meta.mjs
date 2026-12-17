@@ -18,60 +18,60 @@ import { fileURLToPath } from "node:url";
 const DEFAULT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
 const PUBLISHED_ONLY_PATTERNS = [
-  "v0.1.2 (latest)",
-  "**Current Release (`v0.1.2`):**",
-  "What is in AGBoss `v0.1.2` (Latest Release)",
-  "**`0.1.2` (Latest Published Release):**",
-  "See what shipped in v0.1.2 and what is currently in progress.",
-  "> **Setup (`v0.1.2`):**",
-  "| `0.1.2` (latest) | Yes |",
+  "v0.1.3 (latest)",
+  "**Current Release (`v0.1.3`):**",
+  "What is in AGBoss `v0.1.3` (Latest Release)",
+  "**`0.1.3` (Latest Published Release):**",
+  "See what shipped in v0.1.3 and what is currently in progress.",
+  "> **Setup (`v0.1.3`):**",
+  "| `0.1.3` (latest) | Yes |",
 ];
 
 const PRE_RELEASE_ONLY_PATTERNS = [
-  "0.1.2-rc",
-  "Pre-Release v0.1.2-rc:",
-  "Pre-Release Status (`v0.1.2-rc`):",
-  "What is in AGBoss `v0.1.2-rc` (Pre-Release Source)",
-  "Pre-Release Setup (`v0.1.2-rc`):",
-  "| `0.1.2-rc` (pre-release) | Yes |",
+  "0.1.3-rc",
+  "Pre-Release v0.1.3-rc:",
+  "Pre-Release Status (`v0.1.3-rc`):",
+  "What is in AGBoss `v0.1.3-rc` (Pre-Release Source)",
+  "Pre-Release Setup (`v0.1.3-rc`):",
+  "| `0.1.3-rc` (pre-release) | Yes |",
 ];
 
 const DOC_EXPECTATIONS = [
   {
     file: "src/content/docs/getting-started/installation.md",
-    preReleaseRequired: ["**Pre-Release Status (`v0.1.2-rc`):**"],
-    publishedRequired: ["**Current Release (`v0.1.2`):**"],
+    preReleaseRequired: ["**Pre-Release Status (`v0.1.3-rc`):**"],
+    publishedRequired: ["**Current Release (`v0.1.3`):**"],
   },
   {
     file: "src/content/docs/getting-started/quick-start.md",
-    preReleaseRequired: ["**Pre-Release Status (`v0.1.2-rc`):**"],
-    publishedRequired: ["**Current Release (`v0.1.2`):**"],
+    preReleaseRequired: ["**Pre-Release Status (`v0.1.3-rc`):**"],
+    publishedRequired: ["**Current Release (`v0.1.3`):**"],
   },
   {
     file: "src/content/docs/changelog.md",
     preReleaseRequired: [
-      "What is in AGBoss `v0.1.2-rc` (Pre-Release Source)",
-      "**`0.1.2-rc` (Current Pre-Release in Source):**",
+      "What is in AGBoss `v0.1.3-rc` (Pre-Release Source)",
+      "**`0.1.3-rc` (Current Pre-Release in Source):**",
     ],
     publishedRequired: [
-      "What is in AGBoss `v0.1.2` (Latest Release)",
-      "**`0.1.2` (Latest Published Release):**",
+      "What is in AGBoss `v0.1.3` (Latest Release)",
+      "**`0.1.3` (Latest Published Release):**",
     ],
   },
   {
     file: "src/content/docs/community.mdx",
-    preReleaseRequired: ["See what is in v0.1.2-rc and what is currently in progress."],
-    publishedRequired: ["See what shipped in v0.1.2 and what is currently in progress."],
+    preReleaseRequired: ["See what is in v0.1.3-rc and what is currently in progress."],
+    publishedRequired: ["See what shipped in v0.1.3 and what is currently in progress."],
   },
   {
     file: "src/content/docs/examples/verified-examples.md",
-    preReleaseRequired: ["> **Pre-Release Setup (`v0.1.2-rc`):**"],
-    publishedRequired: ["> **Setup (`v0.1.2`):**"],
+    preReleaseRequired: ["> **Pre-Release Setup (`v0.1.3-rc`):**"],
+    publishedRequired: ["> **Setup (`v0.1.3`):**"],
   },
   {
     file: "SECURITY.md",
-    preReleaseRequired: ["| `0.1.2-rc` (pre-release) | Yes |"],
-    publishedRequired: ["| `0.1.2` (latest) | Yes |"],
+    preReleaseRequired: ["| `0.1.3-rc` (pre-release) | Yes |"],
+    publishedRequired: ["| `0.1.3` (latest) | Yes |"],
   },
 ];
 
@@ -97,7 +97,7 @@ export function verifyReleaseMeta({ root = DEFAULT_ROOT, mode }) {
     "utf8",
   );
 
-  // 1. Ensure components import RELEASE_META and have zero hardcoded v0.1.2-rc literals
+  // 1. Ensure components import RELEASE_META and have zero hardcoded v0.1.3-rc literals
   for (const [name, content] of [
     ["src/components/nav.ts", navTs],
     ["src/components/Header.astro", headerAstro],
@@ -110,9 +110,9 @@ export function verifyReleaseMeta({ root = DEFAULT_ROOT, mode }) {
       `${name} must reference RELEASE_META from src/config/release.ts`,
     );
     assert.equal(
-      content.includes("v0.1.2-rc"),
+      content.includes("v0.1.3-rc"),
       false,
-      `${name} must not hardcode 'v0.1.2-rc'; derive version labels from RELEASE_META`,
+      `${name} must not hardcode 'v0.1.3-rc'; derive version labels from RELEASE_META`,
     );
   }
 
@@ -144,8 +144,8 @@ export function verifyReleaseMeta({ root = DEFAULT_ROOT, mode }) {
   if (!isPublishedToRegistry) {
     assert.equal(
       displayVersion,
-      "v0.1.2-rc",
-      `When isPublishedToRegistry is false, displayVersion must be 'v0.1.2-rc' (found '${displayVersion}')`,
+      "v0.1.3-rc",
+      `When isPublishedToRegistry is false, displayVersion must be 'v0.1.3-rc' (found '${displayVersion}')`,
     );
     assert.equal(
       releaseChannelLabel,
@@ -154,8 +154,8 @@ export function verifyReleaseMeta({ root = DEFAULT_ROOT, mode }) {
     );
     assert.equal(
       softwareVersion,
-      "0.1.2-rc",
-      `When isPublishedToRegistry is false, softwareVersion must be '0.1.2-rc' (found '${softwareVersion}')`,
+      "0.1.3-rc",
+      `When isPublishedToRegistry is false, softwareVersion must be '0.1.3-rc' (found '${softwareVersion}')`,
     );
     for (const doc of DOC_EXPECTATIONS) {
       const text = readFileSync(join(root, doc.file), "utf8");
@@ -177,8 +177,8 @@ export function verifyReleaseMeta({ root = DEFAULT_ROOT, mode }) {
   } else {
     assert.equal(
       displayVersion,
-      "v0.1.2",
-      `When isPublishedToRegistry is true, displayVersion must be 'v0.1.2' with no '-rc' suffix (found '${displayVersion}')`,
+      "v0.1.3",
+      `When isPublishedToRegistry is true, displayVersion must be 'v0.1.3' with no '-rc' suffix (found '${displayVersion}')`,
     );
     assert.equal(
       releaseChannelLabel,
@@ -187,8 +187,8 @@ export function verifyReleaseMeta({ root = DEFAULT_ROOT, mode }) {
     );
     assert.equal(
       softwareVersion,
-      "0.1.2",
-      `When isPublishedToRegistry is true, softwareVersion must be '0.1.2' with no '-rc' suffix (found '${softwareVersion}')`,
+      "0.1.3",
+      `When isPublishedToRegistry is true, softwareVersion must be '0.1.3' with no '-rc' suffix (found '${softwareVersion}')`,
     );
     for (const doc of DOC_EXPECTATIONS) {
       const text = readFileSync(join(root, doc.file), "utf8");
@@ -231,9 +231,9 @@ export function verifyReleaseMeta({ root = DEFAULT_ROOT, mode }) {
           `${relHtml} must not render data-release-mode="published" when isPublishedToRegistry is false`,
         );
         assert.equal(
-          html.includes("0.1.2-rc"),
+          html.includes("0.1.3-rc"),
           true,
-          `${relHtml} must include '0.1.2-rc' when isPublishedToRegistry is false`,
+          `${relHtml} must include '0.1.3-rc' when isPublishedToRegistry is false`,
         );
         for (const forbidden of PUBLISHED_ONLY_PATTERNS) {
           assert.equal(
