@@ -45,7 +45,7 @@ Open a GitHub Issue — including for questions that aren't yet a concrete chang
 
 The site keeps three documentation versions (plugin `starlight-versions`):
 
-- The current docs (0.1.2) live in `src/content/docs/` and are served at the unprefixed URLs.
+- The current docs (0.1.3) live in `src/content/docs/` and are served at the unprefixed URLs.
 - The 0.1.1 and 0.1.0 docs (published on npm) are frozen snapshots in `src/content/docs/0.1.1/` and `src/content/docs/0.1.0/`
   (URLs `/0.1.1/...` and `/0.1.0/...`), each with its own sidebar in `src/content/versions/<version>.json`. The 0.1.1 snapshot is
   the docs of the site as of 0.1.1, with internal links prefixed with `/0.1.1` and a `slug` line. Do not edit a snapshot except to

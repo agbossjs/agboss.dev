@@ -5,7 +5,7 @@ description: "Install the AGBoss TypeScript runtime (@agboss/core) and static co
 
 Installing AGBoss gives you the lightweight production runtime (`@agboss/core`), focused subpath entries (`@agboss/core/dto`, `@agboss/core/units`, `@agboss/core/models`, `@agboss/core/testing`, `@agboss/core/eval`, `@agboss/core/mcp`, `@agboss/core/rag`, `@agboss/core/a2a`, `@agboss/core/stores`, `@agboss/core/eslint`), 13 bundled AI coding-agent reference modules (`node_modules/@agboss/core/skills/agboss/`), and the `@agboss/cli` static compiler and developer toolkit (`agboss`). Importing `@agboss/core` has zero side effects: tracing, MCP, and SQLite load only when an application uses them.
 
-> **Current Release (`v0.1.2`):** `@agboss/core@0.1.2` and `@agboss/cli@0.1.2` are published on the public npm registry (`registry.npmjs.org`), together with `@agboss/langfuse`, `@agboss/postgres`, `@agboss/mongodb` and `@agboss/redis` at the same version. Scaffold a new project with `npx --yes --package=@agboss/cli agboss create my-app` or explore the 17 verified examples in [`agbossjs/agboss-examples`](https://github.com/agbossjs/agboss-examples).
+> **Current Release (`v0.1.3`):** `@agboss/core@0.1.3` and `@agboss/cli@0.1.3` are published on the public npm registry (`registry.npmjs.org`), together with `@agboss/langfuse`, `@agboss/postgres`, `@agboss/mongodb`, `@agboss/redis`, `@agboss/mysql`, `@agboss/github`, `@agboss/telegram` and `@agboss/slack` at the same version. Scaffold a new project with `npx --yes --package=@agboss/cli agboss create my-app` or explore the 17 verified examples in [`agbossjs/agboss-examples`](https://github.com/agbossjs/agboss-examples).
 
 ## Option 1: Create a new project (`npx --yes --package=@agboss/cli agboss create my-app`)
 
@@ -22,7 +22,7 @@ What happens when you run these three commands:
 1. **Pre-wired `package.json` (`@agboss/core` + `@agboss/cli`):** `npx --yes --package=@agboss/cli agboss create my-app` creates a ready-to-run TypeScript project where `package.json` already places `@agboss/core` in `dependencies` and `@agboss/cli` in `devDependencies`, alongside committed `AGENTS.md` and `CLAUDE.md` (`@AGENTS.md`) files.
 2. **Automatic `postinstall` types & skill unpacking:** When you run `npm install`, the `"postinstall": "agboss check --sync-only"` hook (it checks nothing, it only writes):
    - Generates **`.agboss/types.d.ts`** so TypeScript immediately knows the Path Scope input of every node (`Tracked<Dto, Producer>`), `app.execute`, and test scripts.
-   - Unpacks the **version-matched skills of the bundle** (`agboss` with `SKILL.md` + `references/01..13`, including `13-migrating-from-langgraph.md`, `agboss-pipeline` and `agboss-evolve`) into `.agents/skills/<name>/`, linked from `.claude/skills/<name>`, so Claude Code, Cursor, Codex, Windsurf, and Copilot write idiomatic AGBoss `0.1.2` code from the first prompt (`npx agboss skills status` shows what is installed, `npx agboss skills sync` brings it up to date).
+   - Unpacks the **version-matched skills of the bundle** (`agboss` with `SKILL.md` + `references/01..13`, including `13-migrating-from-langgraph.md`, `agboss-pipeline` and `agboss-evolve`) into `.agents/skills/<name>/`, linked from `.claude/skills/<name>`, so Claude Code, Cursor, Codex, Windsurf, and Copilot write idiomatic AGBoss `0.1.3` code from the first prompt (`npx agboss skills status` shows what is installed, `npx agboss skills sync` brings it up to date).
 3. **Interactive or non-interactive scaffolding:** Pass `--yes` and component flags directly in scripts or CI:
 
 ```bash
